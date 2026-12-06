@@ -13,8 +13,10 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "VideoLibrary",
-            path: "Sources/VideoLibrary",
-            exclude: ["Resources/AppIcon.icns"]
+            path: "Sources",
+            exclude: ["VideoLibrary/Resources/AppIcon.icns"],
+            // Shared/ is also compiled into the iOS app (iOS/project.yml).
+            sources: ["VideoLibrary", "Shared"]
         ),
         .testTarget(
             name: "VideoLibraryTests",

@@ -159,12 +159,22 @@ pre { margin: var(--s3) 0 0; padding: var(--s3) var(--s4); background: var(--sur
 .footer nav { display: flex; gap: var(--s6); }
 .footer a:hover { color: var(--text); }
 
+/* iPhone section */
+.phone-gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s8); }
+.phone-shot img { width: 100%; border-radius: 28px; border: 1px solid var(--border-strong); }
+.phone-shot figcaption { margin-top: var(--s3); font-size: var(--t-sm); color: var(--text-2); text-align: center; }
+#iphone .shot-frame { margin-top: var(--s16); }
+.iphone-features { margin-top: var(--s16); }
+.iphone-install { margin-top: var(--s16); }
+.iphone-install .block > p + p { margin-top: var(--s3); }
+
 @media (max-width: 1024px) {
   .nav { display: none; }
   .hero-grid, .section-head, .row, .row.reverse, .columns { grid-template-columns: 1fr; gap: var(--s8); }
   .row.reverse .row-copy { order: 0; }
   .row-copy { position: static; }
   .features { grid-template-columns: repeat(2, 1fr); }
+  .phone-gallery { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); row-gap: var(--s8); }
 }
 @media (max-width: 640px) {

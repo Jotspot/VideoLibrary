@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, captions, downloads, suggestions, music, tools, privacy, help
+    case general, captions, downloads, suggestions, music, iphone, tools, privacy, help
     var id: String { rawValue }
 }
 
@@ -23,6 +23,7 @@ enum AppPreference {
     static let suggestionsLibraryID = "suggestionsDownloadLibraryID"
     static let hideShorts = "suggestionsHideShorts"
     static let minimumLength = "suggestionsMinimumLength"
+    static let hideLivestreams = "suggestionsHideLivestreams"
     static let autoDeleteFinished = "libraryAutoDeleteFinished"
     static let autoDeleteThreshold = "libraryAutoDeleteThreshold"
 }
@@ -57,6 +58,9 @@ struct SettingsView: View {
             MusicSettingsView()
                 .tabItem { Label("Music", systemImage: "music.note") }
                 .tag(SettingsTab.music.rawValue)
+            IPhoneSettingsView()
+                .tabItem { Label("iPhone", systemImage: "iphone") }
+                .tag(SettingsTab.iphone.rawValue)
             ToolsSettingsView()
                 .tabItem { Label("Tools", systemImage: "wrench.and.screwdriver") }
                 .tag(SettingsTab.tools.rawValue)
@@ -160,6 +164,7 @@ private struct CaptionSettingsView: View {
     @AppStorage(CaptionPreference.color) private var color = CaptionColor.white
     @AppStorage(CaptionPreference.background) private var background = CaptionBackground.box
     @AppStorage(CaptionPreference.backgroundOpacity) private var backgroundOpacity = 0.72
+    @AppStorage(CaptionPreference.edge) private var edge = CaptionEdge.shadow
     @AppStorage(CaptionPreference.position) private var position = CaptionPosition.bottom
     @AppStorage(CaptionPreference.revealWords) private var revealWords = true
     @AppStorage(CaptionPreference.animated) private var animated = false
@@ -167,7 +172,7 @@ private struct CaptionSettingsView: View {
 
     private var style: CaptionStyle {
         CaptionStyle(behavior: behavior, size: size, font: font, weight: weight, color: color,
-                     background: background, backgroundOpacity: backgroundOpacity, position: position,
+                     background: background, backgroundOpacity: backgroundOpacity, edge: edge, position: position,
                      animated: animated)
     }
 
@@ -183,7 +188,8 @@ private struct CaptionSettingsView: View {
             }
 
             Section("Presets") {
-                presetPicker
+                CaptionPresetPicker(refresh: [behavior.rawValue, size.rawValue, font.rawValue, weight.rawValue, color.rawValue,
+                                              background.rawValue, edge.rawValue, "\(backgroundOpacity)", "\(revealWords)", "\(animated)"])
             }
 
             Section("Captions") {
@@ -191,7 +197,7 @@ private struct CaptionSettingsView: View {
                 Picker("Auto-generated captions", selection: $behavior) {
                     ForEach(CaptionBehavior.allCases) { Text($0.label).tag($0) }
                 }
-                Text(behaviorHelp)
+                Text(behavior.help)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Show words as they're spoken", isOn: $revealWords)
@@ -245,16 +251,28 @@ private struct CaptionSettingsView: View {
                 .pickerStyle(.segmented)
                 if background.hasBox {
                     LabeledContent("Opacity") {
-                        Slider(value: $backgroundOpacity, in: 0.2...1)
-                            .frame(width: 200)
+                        HStack {
+                            Slider(value: $backgroundOpacity, in: 0...1)
+                                .frame(width: 200)
+                            Text(backgroundOpacity < 0.01 ? "Clear" : backgroundOpacity.formatted(.percent.precision(.fractionLength(0))))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(width: 44, alignment: .trailing)
+                        }
                     }
+                }
+            }
+
+            Section("Text Edge") {
+                Picker("Edge", selection: $edge) {
+                    ForEach(CaptionEdge.allCases) { Text($0.label).tag($0) }
                 }
             }
 
             Section {
                 Button("Reset to Defaults") {
                     behavior = .pairs; size = .medium; font = .system; weight = .semibold
-                    color = .white; background = .box; backgroundOpacity = 0.72; position = .bottom
+                    color = .white; background = .box; backgroundOpacity = 0.72; edge = .shadow; position = .bottom
                     revealWords = true; animated = false; holdThroughPauses = true
                 }
             }
@@ -262,13 +280,6 @@ private struct CaptionSettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var behaviorHelp: String {
-        switch behavior {
-        case .pairs: "Two lines appear together, then flip to the next two. Easiest to read."
-        case .lines: "A single line at a time. Smallest footprint over the video."
-        case .rolling: "Like YouTube: the previous line moves up as a new one appears underneath."
-        }
-    }
 
     private var preview: some View {
         CaptionLivePreview(
@@ -276,73 +287,6 @@ private struct CaptionSettingsView: View {
             revealWords: revealWords,
             holdThroughPauses: holdThroughPauses
         )
-    }
-
-    // MARK: Presets
-
-    private enum Preset: String, CaseIterable, Identifiable {
-        case youtube, classic, large, minimal
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .youtube: "YouTube"
-            case .classic: "Classic"
-            case .large: "Large & Clear"
-            case .minimal: "Minimal"
-            }
-        }
-        var symbol: String {
-            switch self {
-            case .youtube: "play.rectangle"
-            case .classic: "film"
-            case .large: "textformat.size.larger"
-            case .minimal: "text.alignleft"
-            }
-        }
-    }
-
-    private func apply(_ preset: Preset) {
-        switch preset {
-        case .youtube:
-            behavior = .rolling; revealWords = true; animated = true; size = .medium; font = .system
-            weight = .semibold; color = .white; background = .box; backgroundOpacity = 0.75
-        case .classic:
-            behavior = .pairs; revealWords = false; animated = false; size = .large; font = .system
-            weight = .semibold; color = .white; background = .outline; backgroundOpacity = 0.72
-        case .large:
-            behavior = .pairs; revealWords = false; animated = false; size = .extraLarge; font = .rounded
-            weight = .bold; color = .yellow; background = .box; backgroundOpacity = 0.85
-        case .minimal:
-            behavior = .lines; revealWords = true; animated = false; size = .medium; font = .system
-            weight = .regular; color = .white; background = .none; backgroundOpacity = 0.72
-        }
-    }
-
-    private func isCurrent(_ preset: Preset) -> Bool {
-        switch preset {
-        case .youtube: behavior == .rolling && revealWords && animated && background == .box && size == .medium
-        case .classic: behavior == .pairs && !revealWords && background == .outline && size == .large
-        case .large: behavior == .pairs && size == .extraLarge && weight == .bold && color == .yellow
-        case .minimal: behavior == .lines && background == .none && weight == .regular
-        }
-    }
-
-    private var presetPicker: some View {
-        HStack(spacing: 8) {
-            ForEach(Preset.allCases) { preset in
-                Button {
-                    apply(preset)
-                } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: preset.symbol).font(.title3)
-                        Text(preset.label).font(.caption)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .tint(isCurrent(preset) ? .accentColor : nil)
-            }
-        }
     }
 
 }
@@ -481,6 +425,7 @@ private struct SuggestionSettingsView: View {
     @Bindable var suggestionsStore: YouTubeSuggestionsStore
     @AppStorage(AppPreference.hideShorts) private var hideShorts = true
     @AppStorage(AppPreference.minimumLength) private var minimumLength = 60
+    @AppStorage(AppPreference.hideLivestreams) private var hideLivestreams = true
     @AppStorage(AppPreference.suggestionsLibraryID) private var libraryIDRaw = ""
 
     var body: some View {
@@ -524,6 +469,7 @@ private struct SuggestionSettingsView: View {
                     Text("3 minutes").tag(180)
                 }
                 .disabled(!hideShorts)
+                Toggle("Hide livestreams (live, upcoming and past streams)", isOn: $hideLivestreams)
                 Picker("Download to", selection: libraryBinding) {
                     ForEach(store.libraries) { Text($0.name).tag($0.id.uuidString) }
                 }

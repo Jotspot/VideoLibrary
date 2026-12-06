@@ -26,6 +26,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The iPhone app (unsigned VideoLibrary.ipa for AltStore / SideStore to re-sign).
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build VideoLibrary.ipa
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          XCODE_DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
+        run: scripts/ios/build-ipa.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VideoLibrary-iOS
+          path: VideoLibrary.ipa
+
   build:
     runs-on: macos-26
     steps:
@@ -126,3 +146,25 @@ jobs:
             git push -q
           fi
           rm -f "$KEY"
+
+  # Adds the iPhone app and the AltStore source to the release the build job
+  # made. A failed iOS build never holds up the Mac release.
+  ios-release:
+    needs: [build, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: VideoLibrary-iOS
+
+      - name: Upload VideoLibrary.ipa and altstore.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c "import plistlib;print(plistlib.load(open('Info.plist','rb'))['CFBundleShortVersionString'])")
+          TAG="v$VERSION"
+          python3 scripts/ios/altstore-source.py VideoLibrary.ipa "$VERSION" \
+            "https://github.com/${{ github.repository }}/releases/download/$TAG/VideoLibrary.ipa" altstore.json
+          gh release upload "$TAG" VideoLibrary.ipa altstore.json --clobber

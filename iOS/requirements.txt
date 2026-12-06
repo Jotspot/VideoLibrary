@@ -1,0 +1,7 @@
+# Pure-Python packages bundled into the iOS app (iOS/Vendor/app_packages).
+# Pinned with hashes; scripts/ios/fetch-deps.sh installs them with --require-hashes.
+# To update: change a version, run `pip download --no-deps <pkg>==<ver>` and `shasum -a 256`.
+yt-dlp==2026.11.23 --hash=sha256:e9188e0c559905f7ee05acc1ba0b6fb3f310e7565bf6dea5f62b5300e0775e35
+yt-dlp-ejs==0.8.0 --hash=sha256:79300e5fca7f937a1eeede11f0456862c1b41107ce1d726871e0207424f4bdb4
+yt-dlp-apple-webkit-jsi==0.1.1 --hash=sha256:1892b14e7ee7161deaae11040b38b2e2b229178e1b96102ca2c1d5a0ed136688
+certifi==2026.11.20 --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f

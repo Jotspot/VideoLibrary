@@ -31,6 +31,7 @@
   <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
   <symbol id="lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
   <symbol id="wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
   <symbol id="terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
   <symbol id="rocket" viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></symbol>
@@ -59,6 +60,7 @@
       <a href="index.html#captions">Captions</a>
       <a href="index.html#music">Music</a>
       <a href="index.html#sharing">Sharing</a>
+      <a href="index.html#iphone">iPhone</a>
       <a href="index.html#security">Security</a>
       <a href="index.html#install">Install</a>
       <a href="manual/">Manual</a>
@@ -77,9 +79,31 @@
       <h2>Changelog</h2>
       <p>VideoLibrary versions are <span class="inline-code">YY.MM.N</span>: the year, the month, and the release number within that month.</p>
     </div>
+      <article class="release" id="v26.12.1">
+        <div class="release-meta">
+          <h2>26.12.1 <span class="tag">Latest</span></h2>
+          <p>2026-12-06</p>
+        </div>
+        <div class="release-body">
+<h3>New</h3>
+<ul class="list">
+<li><svg class="i"><use href="#check"/></svg><span><b>VideoLibrary for iPhone.</b> Download videos right on your iPhone (yt-dlp is built in), watch them offline with your caption style, Picture in Picture and AirPlay, and browse your YouTube feed in Suggestions. Install it with AltStore or SideStore: add the source <span class="inline-code">https://github.com/Jotspot/VideoLibrary/releases/latest/download/altstore.json</span>, or download <b>VideoLibrary.ipa</b> below. Needs iOS 26.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>Sync with your iPhone.</b> Pair a phone in Settings › <b>iPhone</b>, and watch progress, videos and music sync whenever both apps are open nearby, over Wi-Fi, directly (like AirDrop) or over USB. Choose what the phone keeps with rules (channels, newest unwatched, recent days, videos in progress, a size limit), or send single videos with <b>Send to &lt;iPhone&gt;</b> in a video's right-click menu. Deleting never crosses devices.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>Send with AirDrop.</b> A video's right-click menu sends it, with captions, thumbnail and watch progress, to another Mac or iPhone running VideoLibrary.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>Caption text edge.</b> Settings › Captions has a separate <b>Text Edge</b> (drop shadow, outline, raised, depressed) that works with any background.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>Hide Livestreams</b> in Suggestions (on by default) hides live, upcoming and past streams.</span></li>
+</ul>
+<h3>Improved</h3>
+<ul class="list">
+<li><svg class="i"><use href="#check"/></svg><span><b>Sharper downloads for 60 fps and vertical videos.</b> Resolution is now picked by the video's short side, so Shorts and portrait videos download at full size, and 60 fps videos no longer drop to 480p.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>The low-quality banner can be dismissed</b> for videos you're happy to keep as they are.</span></li>
+<li><svg class="i"><use href="#check"/></svg><span><b>A damaged library file no longer empties your library.</b> Unreadable entries are skipped, and a file that can't be read at all is kept as a copy before anything is saved.</span></li>
+</ul>
+        </div>
+      </article>
       <article class="release" id="v26.11.4">
         <div class="release-meta">
-          <h2>26.11.4 <span class="tag">Latest</span></h2>
+          <h2>26.11.4</h2>
           <p>2026-11-16</p>
         </div>
         <div class="release-body">

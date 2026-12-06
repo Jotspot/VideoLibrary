@@ -1,0 +1,52 @@
+<!--
+  A page of the user manual. scripts/build_pages.py builds docs/manual/iphone.html
+  from it and lists it on the manual's index; edit this file, not the output.
+  title: VideoLibrary for iPhone
+  group: Sharing and Music
+  icon: smartphone
+  order: 12
+  summary: Download and watch on your iPhone, and sync with your Mac.
+-->
+<p>VideoLibrary for iPhone downloads videos right on the phone, plays them offline, and syncs with VideoLibrary on your Mac. It needs iOS 26 or later. It isn't on the App Store, so you install it with a sideloading app such as AltStore or SideStore, which signs it with your own Apple ID.</p>
+
+<h2>Install it</h2>
+<ol class="manual-steps">
+  <li>Install <a href="https://altstore.io">AltStore</a> or <a href="https://sidestore.io">SideStore</a> on your iPhone.</li>
+  <li>In it, add this source: <code>https://github.com/Jotspot/VideoLibrary/releases/latest/download/altstore.json</code>. VideoLibrary appears in the source, and updates show up there too.</li>
+  <li>Or download <b>VideoLibrary.ipa</b> from the <a href="https://github.com/Jotspot/VideoLibrary/releases/latest">latest release</a> and open it with your sideloading app.</li>
+</ol>
+<p>Apps signed with a free Apple ID have to be refreshed every 7 days; your sideloading app does this for you.</p>
+
+<h2>Downloading on the phone</h2>
+<ul>
+  <li>Tap <b>+</b> in the Library and paste a link, or share a link from Safari or YouTube and choose <b>Download in VideoLibrary</b> in the share sheet's actions.</li>
+  <li>In <b>Suggestions</b>, tap a video's download button to save it with your default settings, or tap the thumbnail for the choices. The button shows a progress ring while it downloads and a check once it's in your library.</li>
+  <li>The Shortcuts app has a <b>Download Video</b> action. Put it in a shortcut with <b>Show in Share Sheet</b> on to download without leaving the app you're in.</li>
+  <li>YouTube downloads keep going in the background. Downloads from other sites need the app open, unless you turn on <b>Settings › Downloads › Keep Running in the Background</b> (experimental: it plays silent audio so iOS keeps the app running).</li>
+  <li>Settings › Download Tools updates the built-in yt-dlp when YouTube changes something; the update takes effect the next time you open the app.</li>
+</ul>
+
+<h2>Watching</h2>
+<ul>
+  <li>Videos play in Apple's player with Picture in Picture, AirPlay and your caption style (Settings › Captions, the same choices as on the Mac).</li>
+  <li>Landscape videos open sideways even with rotation lock on, vertical videos and Shorts stay upright, and the rest of the app stays upright. To let the whole app turn, use <b>Settings › Playback › Rotate the Rest of the App</b>.</li>
+</ul>
+
+<figure class="shot"><img src="/shots/iphone-player.webp" width="2000" height="924" loading="lazy" alt="A landscape video playing full screen on iPhone in Apple's player, with Picture in Picture, AirPlay, speed and captions buttons."></figure>
+
+<h2>Optimize Storage</h2>
+<p><b>Settings › Storage › Optimize Storage</b> (also in a video's menu and the selection bar) re-encodes videos to HEVC so they take less space. It shows the estimated saving first; choose <b>Original</b> size, <b>720p</b> or <b>480p</b>. A video is only replaced if the new file is smaller, and progress shows in the Downloads tab.</p>
+
+<h2>Sync with your Mac</h2>
+<ol class="manual-steps">
+  <li>On the Mac, open <b>Settings › iPhone</b> and click <b>Pair iPhone…</b>.</li>
+  <li>On the iPhone, open <b>Settings › Mac Sync › Pair with a Mac</b>, then scan the code or type the one the Mac shows. You only do this once.</li>
+</ol>
+<figure class="shot narrow"><img src="/shots/mac-iphone-settings.webp" width="1344" height="1240" loading="lazy" alt="The Mac's Settings, iPhone tab: a paired iPhone with Forget and Pair iPhone buttons, and the rules for what the iPhone keeps from the library."></figure>
+<ul>
+  <li>Sync runs whenever VideoLibrary is open on both, over Wi-Fi, directly between them (like AirDrop), or over a USB cable.</li>
+  <li>Watch progress goes both ways. Choose what the phone keeps with rules (channels, newest unwatched, recent days, videos in progress, a size limit), on either device, or send single videos with <b>Send to &lt;iPhone&gt;</b> in a video's right-click menu on the Mac.</li>
+  <li>Videos downloaded on the phone go to the Mac when you choose <b>Send to Mac</b>, or automatically with <b>Settings › Mac Sync › Send My Downloads Automatically</b>.</li>
+  <li>Deleting never crosses devices: removing a video on one never deletes it on the other.</li>
+  <li>If signing in to YouTube on the phone doesn't work, the phone can ask the Mac for its sign-in; the Mac asks you first, and it's sent encrypted.</li>
+</ul>

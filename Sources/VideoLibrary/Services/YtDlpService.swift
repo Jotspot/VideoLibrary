@@ -1,126 +1,6 @@
 import Darwin
 import Foundation
 
-enum YtDlpError: Error, LocalizedError {
-    case binaryNotFound
-    case ffmpegNotFound
-    case outputDirectoryUnavailable(String)
-    case cookieCacheUnavailable(String)
-    case youtubeAuthenticationRequired
-    case nonZeroExit(Int32, String)
-    case invalidOutput
-
-    var errorDescription: String? {
-        switch self {
-        case .binaryNotFound:
-            "yt-dlp not found. Install via: brew install yt-dlp"
-        case .ffmpegNotFound:
-            "ffmpeg not found. Install via: brew install ffmpeg"
-        case .outputDirectoryUnavailable(let path):
-            "The selected library folder is unavailable or not writable: \(path)"
-        case .cookieCacheUnavailable(let path):
-            "Could not create the cookie cache at: \(path)"
-        case .youtubeAuthenticationRequired:
-            "YouTube requires sign-in verification. Choose the browser where you are signed in under Browser Cookies, then retry."
-        case .nonZeroExit(let code, let output):
-            "yt-dlp exited with code \(code). Output: \(output)"
-        case .invalidOutput:
-            "Failed to parse yt-dlp output."
-        }
-    }
-}
-
-enum BrowserCookieSource: String, CaseIterable, Identifiable, Sendable {
-    case none
-    case safari
-    case chrome
-    case firefox
-    case brave
-    case edge
-    case chromium
-    case opera
-    case vivaldi
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .none: "None"
-        case .safari: "Safari"
-        case .chrome: "Google Chrome"
-        case .firefox: "Firefox"
-        case .brave: "Brave"
-        case .edge: "Microsoft Edge"
-        case .chromium: "Chromium"
-        case .opera: "Opera"
-        case .vivaldi: "Vivaldi"
-        }
-    }
-
-    var ytdlpValue: String? {
-        self == .none ? nil : rawValue
-    }
-}
-
-enum DownloadResolution: String, CaseIterable, Identifiable, Sendable {
-    case best
-    case p2160
-    case p1440
-    case p1080
-    case p720
-    case p480
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .best: "Best Available"
-        case .p2160: "2160p"
-        case .p1440: "1440p"
-        case .p1080: "1080p"
-        case .p720: "720p"
-        case .p480: "480p"
-        }
-    }
-
-    var maxHeight: Int? {
-        switch self {
-        case .best: nil
-        case .p2160: 2160
-        case .p1440: 1440
-        case .p1080: 1080
-        case .p720: 720
-        case .p480: 480
-        }
-    }
-}
-
-enum DownloadQuality: String, CaseIterable, Identifiable, Sendable {
-    case best
-    case balanced
-    case smallerFile
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .best: "Best"
-        case .balanced: "Balanced"
-        case .smallerFile: "Smaller File"
-        }
-    }
-
-    var helpText: String {
-        switch self {
-        case .best:
-            "Uses the best H.264 MP4 stream within the selected resolution."
-        case .balanced:
-            "Prefers 30 fps H.264 MP4 when available to keep downloads smaller."
-        case .smallerFile:
-            "Prefers 30 fps and caps best-available downloads at 720p."
-        }
-    }
-}
 
 struct DownloadProgress: Sendable {
     let downloaded: Int64
@@ -137,6 +17,10 @@ enum DownloadEvent: Sendable {
     /// yt-dlp warned that YouTube is serving SABR-only streams, so HD
     /// formats may be missing (the result can fall back to 360p).
     case sabrDetected
+    /// yt-dlp couldn't solve YouTube's player challenge (an outdated yt-dlp
+    /// or solver script), so most formats were dropped and the result is
+    /// often 480p or lower.
+    case challengeFailed
     /// yt-dlp couldn't open the playlist in the link (usually a cut-off
     /// list ID) and downloaded only the video instead.
     case playlistNotRecognized
@@ -402,6 +286,7 @@ actor YtDlpService {
                         "--format", useSABR
                             ? self.sabrFormatSelector(resolution: resolution, quality: quality)
                             : self.formatSelector(resolution: resolution, quality: quality),
+                        "--format-sort", FormatSelector.sort(resolution: resolution, quality: quality).joined(separator: ","),
                         "--merge-output-format", "mp4"
                     ]
                 }
@@ -443,6 +328,7 @@ actor YtDlpService {
                 }
                 let executable = useSABR ? SABRAddon.executableURL.path : self.ytdlpPath
                 var reportedSABR = false
+                var reportedChallenge = false
 
                 // Decrypted cookies exist only for this run; re-encrypted and
                 // wiped however the download ends.
@@ -474,6 +360,11 @@ actor YtDlpService {
                         try Task.checkCancellation()
                         if line.contains("Unable to recognize playlist") {
                             continuation.yield(.playlistNotRecognized)
+                        }
+                        if !reportedChallenge, line.contains("challenge solving failed") {
+                            reportedChallenge = true
+                            DebugLog.write("Download \(logContext) player challenge failed: \(line)", category: "yt-dlp")
+                            continuation.yield(.challengeFailed)
                         }
                         if !reportedSABR, !useSABR, line.contains("SABR") {
                             reportedSABR = true
@@ -600,13 +491,10 @@ actor YtDlpService {
         resolution: DownloadResolution,
         quality: DownloadQuality
     ) -> String {
-        let maxHeight = effectiveMaxHeight(resolution: resolution, quality: quality)
-        let heightFilter = maxHeight.map { "[height<=\($0)]" } ?? ""
-        let fpsFilter = quality == .best ? "" : "[fps<=30]"
-        let video = "bestvideo[protocol=sabr][vcodec^=avc1]\(heightFilter)"
+        // Size and frame rate come from --format-sort (FormatSelector.sort).
+        let video = "bestvideo[protocol=sabr][vcodec^=avc1]"
         let audio = "bestaudio[protocol=sabr][ext=m4a]"
         return orderedUnique([
-            "\(video)\(fpsFilter)+\(audio)",
             "\(video)+\(audio)",
             "\(video)+bestaudio[protocol=sabr]"
         ]).joined(separator: "/")
@@ -616,33 +504,7 @@ actor YtDlpService {
         resolution: DownloadResolution,
         quality: DownloadQuality
     ) -> String {
-        let maxHeight = effectiveMaxHeight(resolution: resolution, quality: quality)
-        let heightFilter = maxHeight.map { "[height<=\($0)]" } ?? ""
-        let fpsFilter = quality == .best ? "" : "[fps<=30]"
-        let preferredAudio = quality == .smallerFile
-            ? "bestaudio[ext=m4a][abr<=128]"
-            : "bestaudio[ext=m4a]"
-        let fallbackAudio = "bestaudio[ext=m4a]"
-
-        let strictVideo = "bestvideo[vcodec^=avc1][ext=mp4]\(heightFilter)\(fpsFilter)"
-        let fallbackVideo = "bestvideo[vcodec^=avc1][ext=mp4]\(heightFilter)"
-        let looseStrictVideo = "bestvideo[vcodec^=avc1]\(heightFilter)\(fpsFilter)"
-        let looseFallbackVideo = "bestvideo[vcodec^=avc1]\(heightFilter)"
-        let strictSingle = "best[ext=mp4][vcodec^=avc1]\(heightFilter)\(fpsFilter)"
-        let fallbackSingle = "best[ext=mp4][vcodec^=avc1]\(heightFilter)"
-        let looseSingle = "best[vcodec^=avc1]\(heightFilter)"
-
-        return orderedUnique([
-            "\(strictVideo)+\(preferredAudio)",
-            "\(strictVideo)+\(fallbackAudio)",
-            strictSingle,
-            "\(fallbackVideo)+\(preferredAudio)",
-            "\(fallbackVideo)+\(fallbackAudio)",
-            fallbackSingle,
-            "\(looseStrictVideo)+bestaudio",
-            "\(looseFallbackVideo)+bestaudio",
-            looseSingle
-        ]).joined(separator: "/")
+        FormatSelector.video(resolution: resolution, quality: quality)
     }
 
     nonisolated private func effectiveMaxHeight(

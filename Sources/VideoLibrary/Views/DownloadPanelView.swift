@@ -143,7 +143,10 @@ struct DownloadRowView: View {
     }
 
     private func formatBytes(_ bytes: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        formatter.allowsNonnumericFormatting = false   // "0 KB", not "Zero KB"
+        return formatter.string(fromByteCount: bytes)
     }
 }
 
@@ -196,6 +199,7 @@ private struct SABRNoticeView: View {
     let notice: DownloadTask.QualityNotice
 
     @State private var addon = SABRAddon.shared
+    @State private var tools = ToolsService.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -226,6 +230,10 @@ private struct SABRNoticeView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
+            if case .outdatedTools = notice, case .failure(let message)? = tools.lastResult {
+                Text(message).font(.caption).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let error = addon.lastError {
                 Text(error)
                     .font(.caption)
@@ -254,6 +262,20 @@ private struct SABRNoticeView: View {
                     }
                     .controlSize(.small)
                     .disabled(addon.isInstalling)
+                case .outdatedTools:
+                    Button(tools.isUpdating ? "Updating…" : "Update yt-dlp & Re-download in HD",
+                           systemImage: "arrow.triangle.2.circlepath") {
+                        Task {
+                            await tools.updateAll()
+                            if case .success = tools.lastResult, let item = task.videoItem {
+                                store.activeTasks.removeAll { $0.id == task.id }
+                                store.redownload(item)
+                            }
+                        }
+                    }
+                    .controlSize(.small)
+                    .disabled(tools.isUpdating)
+                    if tools.isUpdating { ProgressView().controlSize(.small) }
                 }
                 Spacer()
             }
@@ -268,6 +290,8 @@ private struct SABRNoticeView: View {
             "YouTube only offered this video as SABR streams, which the standard download tools can't save yet, so it came out in 360p. The experimental SABR add-on (yt-dlp's preview build, about 37 MB) can download it in HD. It's kept separate from your other tools and only used when this happens."
         case .sabrAddonFailed:
             "YouTube only offered SABR streams, and the SABR add-on couldn't get HD either. The add-on is a preview and is updated often; updating it may fix this."
+        case .outdatedTools:
+            "yt-dlp couldn't solve YouTube's latest player check, so HD versions were hidden and this video was saved at a lower resolution. Updating yt-dlp through Homebrew usually fixes it."
         }
     }
 

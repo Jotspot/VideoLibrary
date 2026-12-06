@@ -20,3 +20,9 @@ Backups/
 # Release packages (scripts/package.sh)
 *.dmg
 SHA256SUMS
+
+# iOS (scripts/ios/fetch-deps.sh fills Vendor; xcodegen generates the project)
+iOS/Vendor/
+iOS/*.xcodeproj
+iOS/build/
+*.ipa

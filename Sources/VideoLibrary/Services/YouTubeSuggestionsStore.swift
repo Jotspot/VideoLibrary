@@ -204,6 +204,8 @@ final class YouTubeSuggestionsStore {
         }
     }
 
+    static let signInNotAcceptedMessage = "YouTube sent back an empty feed, which usually means it no longer accepts the saved sign-in. A sign-in imported from a browser stops working when that browser renews it. Sign in again in Settings › Downloads (the built-in sign-in window keeps working on its own)."
+
     func refresh() async {
         guard !isLoading else { return }
         hasYouTubeSignIn = CookieCache.hasYouTubeSignIn
@@ -237,6 +239,11 @@ final class YouTubeSuggestionsStore {
             DebugLog.write("Feed refresh completed. suggestions=\(videos.count)", category: "youtube")
             loadingStatus = ""
             isLoading = false
+            // YouTube answers an expired or rotated sign-in with an empty feed
+            // and no error. Say so instead of showing nothing.
+            if videos.isEmpty {
+                errorMessage = Self.signInNotAcceptedMessage
+            }
         } catch {
             DebugLog.write("Feed refresh failed: \(error.localizedDescription)", category: "youtube")
             loadingStatus = ""

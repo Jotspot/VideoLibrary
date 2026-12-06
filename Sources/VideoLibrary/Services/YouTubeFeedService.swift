@@ -104,8 +104,6 @@ enum YouTubeFeedService {
     private static func video(from entry: [String: Any]) -> SuggestedVideo? {
         guard let id = entry["id"] as? String, !id.isEmpty,
               let title = entry["title"] as? String else { return nil }
-        // Skip upcoming premieres and live streams; there's nothing to download yet.
-        if let live = entry["live_status"] as? String, live == "is_upcoming" || live == "is_live" { return nil }
 
         let url = entry["url"] as? String ?? ""
         let duration = (entry["duration"] as? NSNumber)?.doubleValue
@@ -134,6 +132,8 @@ enum YouTubeFeedService {
             source: .subscription
         )
         video.isVerticalShort = isShort
+        // Hidden by Suggestions › Hide Livestreams (on by default).
+        video.liveStatus = entry["live_status"] as? String
         return video
     }
 

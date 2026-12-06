@@ -1,3 +1,4 @@
+import MediaPlayer
 import SwiftUI
 import AppKit
 
@@ -25,7 +26,9 @@ struct RootView: View {
     @AppStorage(MusicSettings.autoHideBarKey) private var musicBarAutoHides = false
     /// Hidden from its right-click menu (or by the auto-hide setting) until
     /// the Music tab is opened again.
-    @State private var musicBarHidden = false
+    /// Hidden at launch (a restored, paused queue shouldn't pop up over the
+    /// library); shown when Music opens or a song starts.
+    @State private var musicBarHidden = true
 
     private var musicIsOn: Bool {
         MusicSettings.isEnabled(for: store.selectedLibraryID, enabled: musicEnabled, libraryIDs: musicLibraryIDs, scope: musicScope)
@@ -110,6 +113,9 @@ struct RootView: View {
                 if store.selectedFilter == .music { store.selectedFilter = .all }
             }
             musicPlayer.artworkURL = { musicStore.artworkURL(for: $0.artworkFile) }
+            musicPlayer.makeArtwork = { url in
+                NSImage(contentsOf: url).map { image in MPMediaItemArtwork(boundsSize: image.size) { _ in image } }
+            }
             // A queue still playing from another library keeps its own key.
             if musicIsOn, musicPlayer.current == nil, let key = musicStore.collectionKey {
                 musicPlayer.collectionKey = key
@@ -276,6 +282,12 @@ struct RootView: View {
             if query.isEmpty, store.selectedFilter == .suggestions {
                 suggestionsStore.clearSearch()
             }
+        }
+        .onChange(of: musicPlayer.isPlaying) { _, playing in
+            if playing { withAnimation(.smooth) { musicBarHidden = false } }
+        }
+        .onAppear {
+            if store.selectedFilter == .music { musicBarHidden = false }
         }
         .onChange(of: store.selectedFilter) { old, new in
             if new == .music {

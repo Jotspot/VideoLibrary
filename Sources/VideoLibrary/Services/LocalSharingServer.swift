@@ -501,9 +501,13 @@ final class LocalSharingServer {
         let backdrop = (background == "box" || background == "lineBoxes")
             ? "rgba(0,0,0,\(String(format: "%.2f", opacity)))"
             : "transparent"
-        let shadow = background == "outline"
-            ? "text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;"
-            : ""
+        let shadows = [
+            "shadow": "text-shadow: 1px 1px 2px rgba(0,0,0,0.75);",
+            "outline": "text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;",
+            "raised": "text-shadow: -1px -1px 0 rgba(255,255,255,0.45), 1px 1px 0 #000;",
+            "depressed": "text-shadow: -1px -1px 0 #000, 1px 1px 0 rgba(255,255,255,0.45);"
+        ]
+        let shadow = shadows[defaults.string(forKey: "captionEdge") ?? "shadow"] ?? ""
         return """
         video::cue { color: \(color); font-weight: \(weight); background-color: \(backdrop); \(shadow) font-family: -apple-system, system-ui, sans-serif; }
         video::cue(:future) { color: transparent; }

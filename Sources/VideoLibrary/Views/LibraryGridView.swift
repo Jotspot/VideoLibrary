@@ -3,6 +3,7 @@ import AppKit
 
 struct LibraryGridView: View {
     @Environment(LibraryStore.self) private var store
+    @Environment(SyncHost.self) private var syncHost
     let lastPlayedID: UUID?
     let play: (VideoItem) -> Void
     /// Select mode: clicks pick cards instead of playing them. ⌘-click or
@@ -17,6 +18,8 @@ struct LibraryGridView: View {
         // two huge cards per row.
         GridItem(.adaptive(minimum: 210, maximum: 330), spacing: 18, alignment: .top)
     ]
+
+    @State private var confirmDismissQuality = false
 
     var body: some View {
         // Sort/filter once per redraw (it was recomputed four times).
@@ -49,7 +52,9 @@ struct LibraryGridView: View {
                             .modifier(VideoDragModifier(item: item))
                             .help(isSelecting ? "" : "Play \u{201C}\(item.title)\u{201D}")
                             .contextMenu {
+                                // macOS menus hide Label icons unless asked to show them.
                                 contextMenu(for: item, visibleItems: visibleItems)
+                                    .labelStyle(.titleAndIcon)
                             }
                         }
                     }
@@ -135,9 +140,11 @@ struct LibraryGridView: View {
                 .font(.title2)
                 .foregroundStyle(.orange)
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(store.lowQualityItemIDs.count) videos were saved in low quality")
+                let count = store.lowQualityItemIDs.count
+                Text(count == 1 ? "1 video was saved in lower quality than YouTube offers"
+                                : "\(count) videos were saved in lower quality than YouTube offers")
                     .font(.headline)
-                Text("YouTube only offered 360p while downloads used your sign-in. That's fixed. Re-download them in full quality; watch progress is kept.")
+                Text("Usually YouTube limited the download or the download tools were out of date. Re-download in full quality; watch progress is kept.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -147,9 +154,24 @@ struct LibraryGridView: View {
             }
             .buttonStyle(.borderedProminent)
             .disabled(store.isUpgradingQuality)
+            Button {
+                confirmDismissQuality = true
+            } label: {
+                Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Dismiss")
         }
         .padding(14)
         .background(.orange.opacity(0.1), in: .rect(cornerRadius: 12))
+        .confirmationDialog(store.lowQualityItemIDs.count == 1 ? "Keep this video in its current quality?"
+                                                               : "Keep these videos in their current quality?",
+                            isPresented: $confirmDismissQuality) {
+            Button("Dismiss Notice") { store.dismissLowQualityNotice() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The notice won't come back for these videos. You can still re-download one from its right-click menu.")
+        }
     }
 
     @ViewBuilder
@@ -177,6 +199,21 @@ struct LibraryGridView: View {
                 Button("Deselect All") { selection.subtract(visibleIDs) }
             } else {
                 Button("Select All") { selection.formUnion(visibleIDs) }
+            }
+
+            if !syncHost.peers.isEmpty {
+                let chosen = store.filteredItems.filter { selection.contains($0.id) }
+                ForEach(syncHost.peers) { peer in
+                    let allKept = !chosen.isEmpty && chosen.allSatisfy { store.isKept($0, on: peer.id) }
+                    Button {
+                        store.setKept(chosen, !allKept, on: peer.id)
+                    } label: {
+                        Label(allKept ? "Remove from \(peer.name)" : "Send to \(peer.name)",
+                              systemImage: allKept ? "iphone.slash" : "iphone.and.arrow.forward")
+                    }
+                    .disabled(chosen.isEmpty)
+                    .help("Copies the selected videos to \(peer.name) at its next sync")
+                }
             }
 
             Button(role: .destructive, action: deleteSelection) {
@@ -316,6 +353,12 @@ struct LibraryGridView: View {
             } label: {
                 Label("Save to Downloads", systemImage: "arrow.down.circle")
             }
+            Button {
+                store.sendWithAirDrop(item)
+            } label: {
+                Label("Send with AirDrop…", systemImage: "dot.radiowaves.left.and.right")
+            }
+            .help("Sends the video with its captions and watch position to VideoLibrary on an iPhone or Mac.")
         }
 
         let destinationLibraries = store.sortedLibraries.filter {
@@ -333,6 +376,24 @@ struct LibraryGridView: View {
             } label: {
                 Label("Move to Library", systemImage: "folder")
             }
+        }
+
+        if !syncHost.peers.isEmpty, item.status == .downloaded {
+            Divider()
+            ForEach(syncHost.peers) { peer in
+                let kept = store.isKept(item, on: peer.id)
+                Button(kept ? "Remove from \(peer.name)" : "Send to \(peer.name)",
+                       systemImage: kept ? "iphone.slash" : "iphone") {
+                    store.toggleKept(item, on: peer.id)
+                }
+                Button(store.isChannelKept(item.uploader, on: peer.id)
+                       ? "Stop Sending \(item.uploader) to \(peer.name)"
+                       : "Send All of \(item.uploader) to \(peer.name)",
+                       systemImage: "iphone.and.arrow.forward") {
+                    store.toggleChannelKept(item.uploader, on: peer.id)
+                }
+            }
+            Divider()
         }
 
         Button {

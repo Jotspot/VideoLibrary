@@ -1,0 +1,71 @@
+# XcodeGen spec for the iOS app. Generate the project with:
+#   cd iOS && xcodegen
+# (scripts/ios/build-ipa.sh does this for you). The .xcodeproj is not committed.
+name: VideoLibraryiOS
+options:
+  bundleIdPrefix: com.videolibrary
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"  # same language mode build.sh compiles Sources/Shared with
+    MARKETING_VERSION: "26.12.1"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  VideoLibrary:
+    type: application
+    platform: iOS
+    sources:
+      - path: VideoLibraryiOS
+        excludes:
+          - "Engine/python/**"
+          - "**/*.h"
+      - path: VideoLibraryiOS/Engine/PythonBridge.h
+        buildPhase: none
+      # Shared with the Mac app (library format, captions, player, security).
+      - path: ../Sources/Shared
+        group: Shared
+    dependencies:
+      - framework: Vendor/Python.xcframework
+        embed: true
+        codeSign: true
+      - target: ShareExtension
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: VideoLibrary
+        PRODUCT_BUNDLE_IDENTIFIER: com.videolibrary.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: VideoLibraryiOS/VideoLibraryiOS-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(PROJECT_DIR)/VideoLibraryiOS"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: VideoLibraryiOS/Info.plist
+        SWIFT_STRICT_CONCURRENCY: minimal
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    postBuildScripts:
+      - name: Install Python
+        path: scripts/install-python.sh
+        basedOnDependencyAnalysis: false
+
+  # "Download in VideoLibrary" in the share sheet's actions list (an action
+  # extension): hands a link to the app to download.
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+        excludes: ["Info.plist"]
+    settings:
+      base:
+        PRODUCT_NAME: VideoLibraryShare
+        PRODUCT_BUNDLE_IDENTIFIER: com.videolibrary.ios.share
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

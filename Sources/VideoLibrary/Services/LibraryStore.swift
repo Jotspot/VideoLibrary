@@ -157,6 +157,45 @@ enum MusicSettings {
         NotificationCenter.default.post(name: collectionReplaced, object: nil)
     }
 
+    /// The music collection a paired phone sees for `libraryID`: the app-wide
+    /// one, the library's own, or nil when Music is off for it.
+    @MainActor
+    static func syncDirectory(for libraryID: UUID, store: LibraryStore) -> URL? {
+        let defaults = UserDefaults.standard
+        let scope = defaults.string(forKey: scopeKey) ?? "library"
+        guard defaults.bool(forKey: enabledKey) else { return nil }
+        if scope == "app" { return appWideDirectory }
+        guard let library = store.syncLibrary(libraryID), library.isAvailable,
+              isEnabled(for: libraryID, enabled: true, libraryIDs: defaults.string(forKey: librariesKey) ?? "", scope: scope)
+        else { return nil }
+        return libraryDirectory(library)
+    }
+
+    /// Songs (with where the phone should keep them) and playlists.
+    static func syncCatalog(in directory: URL) -> SyncMusicCatalog {
+        let file = MusicLibraryFile.read(from: directory)
+        var catalog = SyncMusicCatalog()
+        var bySource: [UUID: [UUID]] = [:]
+        for source in file.sources {
+            let root = source.path.hasSuffix("/") ? source.path : source.path + "/"
+            let folderName = source.name.replacingOccurrences(of: "/", with: "-")
+            for song in file.tracks where song.sourceID == source.id && song.path.hasPrefix(root) {
+                guard let attributes = try? FileManager.default.attributesOfItem(atPath: song.path),
+                      let size = attributes[.size] as? Int64 else { continue }
+                catalog.songs.append(.init(id: song.id, relativePath: folderName + "/" + song.path.dropFirst(root.count),
+                                           size: size, modified: attributes[.modificationDate] as? Date, liked: song.liked))
+                bySource[source.id, default: []].append(song.id)
+            }
+            catalog.playlists.append(.init(id: source.id, name: source.name, kind: .folder, songIDs: bySource[source.id] ?? []))
+        }
+        let available = Set(catalog.songs.map(\.id))
+        for playlist in file.playlists {
+            catalog.playlists.append(.init(id: playlist.id, name: playlist.name, kind: .playlist,
+                                           songIDs: playlist.trackIDs.filter(available.contains)))
+        }
+        return catalog
+    }
+
     /// Posted when a collection's files are replaced on disk (reload it).
     static let collectionReplaced = Notification.Name("MusicCollectionReplaced")
 
@@ -232,12 +271,6 @@ struct MusicDownloadDestination: Sendable {
     }
 }
 
-/// The playlist downloaded songs join: an existing one, or a new one.
-enum MusicDownloadPlaylist: Sendable, Hashable {
-    case existing(UUID)
-    case new(String)
-}
-
 enum VideoSortOption: String, CaseIterable, Identifiable, Sendable {
     case title
     case uploader
@@ -278,6 +311,8 @@ final class LibraryStore {
         didSet { UserDefaults.standard.set(videoSortAscending, forKey: "librarySortAscending") }
     }
     var libraries: [LibraryLocation] = []
+    /// Bumped when a sync selection changes, so menus showing it refresh.
+    var syncSelectionVersion = 0
     var selectedLibraryID: UUID
 
     var filteredItems: [VideoItem] {
@@ -383,19 +418,6 @@ final class LibraryStore {
         var selectedLibraryID: UUID
     }
 
-    private struct DiskVideoInfo: Decodable {
-        let id: String
-        let title: String
-        let uploader: String?
-        let uploader_id: String?
-        let upload_date: String?
-        let duration: Double?
-        let description: String?
-        let tags: [String]?
-        let view_count: Int?
-        let like_count: Int?
-    }
-
     init() {
         let appSupport = FileManager.default.urls(
             for: .applicationSupportDirectory,
@@ -442,9 +464,14 @@ final class LibraryStore {
         if FileManager.default.fileExists(atPath: persistenceURL.path) {
             do {
                 let data = try Data(contentsOf: persistenceURL)
-                items = try JSONDecoder().decode([VideoItem].self, from: data)
+                let decoded = try LibraryCodec.decodeItems(data)
+                items = decoded.items
+                if decoded.skipped > 0 {
+                    DebugLog.write("Skipped \(decoded.skipped) unreadable item(s) in library.json", category: "library")
+                }
             } catch {
-                // Start fresh if the file is corrupt
+                // Unreadable as a whole: keep a copy before the next save replaces it.
+                LibraryCodec.preserveUnreadableFile(at: persistenceURL)
                 items = []
             }
         }
@@ -512,20 +539,23 @@ final class LibraryStore {
     private(set) var resolutionLabels: [UUID: String] = [:]
 
     nonisolated static func resolutionLabel(shortSide: Int) -> String? {
-        switch shortSide {
-        case ..<1: nil
-        case 2000...: "4K"
-        case 1400...: "1440p"
-        case 1000...: "1080p"
-        case 700...: "720p"
-        case 460...: "480p"
-        case 340...: "360p"
-        default: "\(shortSide)p"
-        }
+        VideoQuality.resolutionLabel(shortSide: shortSide)
     }
     private(set) var isUpgradingQuality = false
 
+    /// yt-dlp IDs whose low-quality notice was dismissed (never flagged again).
+    private static let dismissedQualityKey = "dismissedLowQualityIDs"
+
+    /// Hides the "saved in lower quality" banner for the videos it lists now.
+    func dismissLowQualityNotice() {
+        var dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedQualityKey) ?? [])
+        dismissed.formUnion(items.filter { lowQualityItemIDs.contains($0.id) }.map(\.ytdlpID))
+        UserDefaults.standard.set(Array(dismissed), forKey: Self.dismissedQualityKey)
+        lowQualityItemIDs = []
+    }
+
     func scanVideoQuality() {
+        let dismissed = Set(UserDefaults.standard.stringArray(forKey: Self.dismissedQualityKey) ?? [])
         let snapshot = items.filter { $0.status == .downloaded }
         let wanted = UserDefaults.standard.string(forKey: AppPreference.resolution)
             .flatMap(DownloadResolution.init(rawValue:))?.maxHeight ?? 1080
@@ -546,7 +576,16 @@ final class LibraryStore {
                 } else if let label = LibraryStore.resolutionLabel(shortSide: shortSide) {
                     labels[item.id] = label
                 }
-                if !item.ytdlpID.hasPrefix("local-"), json["format_id"] as? String == "18" || (shortSide > 0 && shortSide < min(wanted, 720) * 2 / 3) {
+                // Also flag anything below the chosen size (up to 720p) when the
+                // video was offered bigger, e.g. 480p saved by an outdated yt-dlp.
+                let target = min(wanted, 720)
+                let offered = (json["formats"] as? [[String: Any]] ?? []).compactMap { format -> Int? in
+                    guard (format["vcodec"] as? String)?.hasPrefix("avc1") == true,
+                          let w = format["width"] as? Int, let h = format["height"] as? Int else { return nil }
+                    return min(w, h)
+                }.max() ?? 0
+                let belowOffered = shortSide > 0 && shortSide < target && offered >= target
+                if !item.ytdlpID.hasPrefix("local-"), !dismissed.contains(item.ytdlpID), json["format_id"] as? String == "18" || (shortSide > 0 && shortSide < target * 2 / 3) || belowOffered {
                     low.insert(item.id)
                 }
             }
@@ -628,7 +667,7 @@ final class LibraryStore {
             try? await Task.sleep(nanoseconds: 100_000_000)
             guard !Task.isCancelled else { return }
             do {
-                let data = try JSONEncoder().encode(items)
+                let data = try LibraryCodec.encode(items)
                 try FileManager.default.createDirectory(
                     at: persistenceURL.deletingLastPathComponent(),
                     withIntermediateDirectories: true
@@ -666,6 +705,7 @@ final class LibraryStore {
         item.id = existing.id
         item.dateAdded = existing.dateAdded
         item.watchProgress = existing.watchProgress
+        item.watchProgressUpdatedAt = existing.watchProgressUpdatedAt
         return item
     }
 
@@ -690,6 +730,10 @@ final class LibraryStore {
         let progress = max(0, seconds)
         guard abs(items[index].watchProgress - progress) >= 1 else { return }
         items[index].watchProgress = progress
+        items[index].watchProgressUpdatedAt = Date()
+        if Self.syncedProgressIDs.contains(items[index].ytdlpID) {
+            Self.syncedProgressIDs.remove(items[index].ytdlpID)
+        }
         save()
     }
 
@@ -715,8 +759,10 @@ final class LibraryStore {
         guard defaults.bool(forKey: AppPreference.autoDeleteFinished),
               selectedLibraryIsAvailable else { return }
         let percent = defaults.object(forKey: AppPreference.autoDeleteThreshold) as? Int ?? 100
+        let synced = Self.syncedProgressIDs
         let finished = items.filter { item in
             !keptIDs.contains(item.id)
+                && !synced.contains(item.ytdlpID)
                 && item.status == .downloaded
                 && Self.isFinished(progress: item.watchProgress, duration: item.duration, percent: percent)
         }
@@ -1069,6 +1115,12 @@ final class LibraryStore {
                         task.notice = DownloadTask.playlistNotRecognizedNotice
                     }
                     // A notice stays in the panel until dismissed.
+                    // An outdated yt-dlp couldn't solve YouTube's challenge and
+                    // saved a lower resolution: offer to update and re-download.
+                    if isYouTube, !allowsPlaylist, !audioOnly, task.qualityNotice == nil,
+                       outcome.challengeFailed, outcome.isBelowWanted(for: resolution) {
+                        task.qualityNotice = .outdatedTools
+                    }
                     if task.qualityNotice == nil, task.notice == nil {
                         self.activeTasks.removeAll { $0.id == task.id }
                     }
@@ -1273,6 +1325,8 @@ final class LibraryStore {
                 }
             case .sabrDetected:
                 outcome.sabrDetected = true
+            case .challengeFailed:
+                outcome.challengeFailed = true
             case .playlistNotRecognized:
                 outcome.playlistNotRecognized = true
             }
@@ -1290,6 +1344,8 @@ final class LibraryStore {
     /// What one yt-dlp run produced, for the SABR fallback.
     struct DownloadOutcome: Sendable {
         var sabrDetected = false
+        /// yt-dlp couldn't solve YouTube's player challenge (outdated tools).
+        var challengeFailed = false
         /// Short side of the downloaded video (720 for 1280×720), if known.
         var shortSide: Int?
         /// The file saved in Downloads Folder mode.
@@ -1305,6 +1361,12 @@ final class LibraryStore {
             let wanted = resolution.maxHeight ?? 1080
             return shortSide < min(wanted, 720) * 2 / 3
         }
+
+        /// Below what was asked for, up to 720p (480p when 1080p was chosen).
+        func isBelowWanted(for resolution: DownloadResolution) -> Bool {
+            guard let shortSide else { return false }
+            return shortSide < min(resolution.maxHeight ?? 1080, 720)
+        }
     }
 
     nonisolated static func shortSide(ofInfoJSONAt path: String) -> Int? {
@@ -1316,11 +1378,12 @@ final class LibraryStore {
         return min(width > 0 ? width : height, height > 0 ? height : width)
     }
 
-    /// YouTube clients that take a sign-in and often still get regular
-    /// (non-SABR) HD streams: the TV app, and Safari's HLS streams.
-    /// web_safari first: in testing it got 1080p (its HLS streams aren't
-    /// SABR) while tv failed with "The page needs to be reloaded".
-    nonisolated private static let sabrFallbackClients = ["web_safari", "tv"]
+    /// YouTube clients that often still get regular (non-SABR) HD streams.
+    /// yt-dlp 2026.11.23 made tv_samsung and visionos its defaults; in
+    /// testing (Dec 2026) both got 1080p while web_safari and ios offered
+    /// only images and tv failed with "The page needs to be reloaded".
+    /// visionos takes no sign-in, so yt-dlp skips it on signed-in runs.
+    nonisolated private static let sabrFallbackClients = ["tv_samsung", "visionos", "web_safari"]
 
     /// Until when signed-out YouTube downloads are skipped (set when YouTube's
     /// bot check turned one away).
@@ -1336,8 +1399,10 @@ final class LibraryStore {
     }
 
     /// Used first for signed-in YouTube downloads when no other client is
-    /// remembered.
-    static let defaultSignedInClient = "web_safari"
+    /// remembered. nil: yt-dlp's own signed-in defaults (tv_samsung first),
+    /// which track YouTube's changes better than a fixed choice; web_safari,
+    /// the old choice, now gets only images.
+    static let defaultSignedInClient: String? = nil
 
 
     /// Runs the fallbacks after a SABR-limited low-quality download and
@@ -1581,14 +1646,12 @@ final class LibraryStore {
     }
 
     private func loadItems(from url: URL) -> [VideoItem] {
-        guard let data = try? Data(contentsOf: url),
-              let items = try? JSONDecoder().decode([VideoItem].self, from: data) else { return [] }
-        return items
+        LibraryCodec.readItems(at: url)
     }
 
     private func write(_ items: [VideoItem], to url: URL) {
         guard canWriteLibraryIndex(at: url) else { return }
-        guard let data = try? JSONEncoder().encode(items) else { return }
+        guard let data = try? LibraryCodec.encode(items) else { return }
         try? FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
@@ -1619,76 +1682,12 @@ final class LibraryStore {
 
     /// Returns updated items if any downloaded video's file had moved.
     nonisolated private static func repairMissingFileReferences(in items: [VideoItem], root: URL) -> [VideoItem]? {
-        func missing(_ item: VideoItem) -> Bool {
-            item.status == .downloaded
-                && !item.ytdlpID.hasPrefix("local-")
-                && (item.videoFilePath == nil || !FileManager.default.fileExists(atPath: item.videoFilePath ?? ""))
-        }
-        guard items.contains(where: missing) else { return nil }
-        var repaired = items
-        var didRepair = false
-        for index in repaired.indices where missing(repaired[index]) {
-            let references = DownloadedFileLocator.find(in: root, for: repaired[index])
-            guard let videoPath = references.video else { continue }
-            repaired[index].videoFilePath = videoPath
-            repaired[index].thumbnailPath = references.thumbnail
-            repaired[index].subtitlePaths = references.subtitles
-            repaired[index].infoJSONPath = references.infoJSON
-            let attrs = try? FileManager.default.attributesOfItem(atPath: videoPath)
-            repaired[index].videoFileSize = (attrs?[.size] as? NSNumber)?.int64Value
-            didRepair = true
-        }
-        return didRepair ? repaired : nil
+        LibraryScanner.repairMissingFileReferences(in: items, root: root)
     }
 
     /// Downloads on disk (found by their .info.json) that library.json doesn't know about.
     nonisolated private static func indexDownloadedFiles(existing items: [VideoItem], root: URL) -> [VideoItem] {
-        var existingIDs = Set(items.map(\.ytdlpID))
-        var found: [VideoItem] = []
-        for infoJSONPath in DownloadedFileLocator.infoJSONFiles(in: root) {
-            guard let item = videoItem(fromInfoJSONPath: infoJSONPath),
-                  !existingIDs.contains(item.ytdlpID) else { continue }
-            let references = DownloadedFileLocator.references(nearInfoJSONPath: infoJSONPath)
-            guard let videoPath = references.video else { continue }
-            var completedItem = item
-            completedItem.videoFilePath = videoPath
-            completedItem.thumbnailPath = references.thumbnail
-            completedItem.subtitlePaths = references.subtitles
-            completedItem.infoJSONPath = references.infoJSON ?? infoJSONPath
-            let attrs = try? FileManager.default.attributesOfItem(atPath: videoPath)
-            completedItem.videoFileSize = (attrs?[.size] as? NSNumber)?.int64Value
-            found.append(completedItem)
-            existingIDs.insert(completedItem.ytdlpID)
-        }
-        return found
-    }
-
-    nonisolated private static func videoItem(fromInfoJSONPath path: String) -> VideoItem? {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-              let raw = try? JSONDecoder().decode(DiskVideoInfo.self, from: data) else {
-            return nil
-        }
-
-        var uploadDate: Date?
-        if let dateStr = raw.upload_date, dateStr.count == 8 {
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyyMMdd"
-            uploadDate = formatter.date(from: dateStr)
-        }
-
-        return VideoItem(
-            ytdlpID: raw.id,
-            title: raw.title,
-            uploader: raw.uploader ?? "Unknown",
-            uploaderID: raw.uploader_id ?? raw.id,
-            uploadDate: uploadDate,
-            duration: raw.duration ?? 0,
-            description: raw.description ?? "",
-            tags: raw.tags ?? [],
-            viewCount: raw.view_count,
-            likeCount: raw.like_count,
-            status: .downloaded
-        )
+        LibraryScanner.indexDownloadedFiles(existing: items, root: root)
     }
 
     private func migrateLegacyIndexIfNeeded() {
@@ -1946,6 +1945,227 @@ final class LibraryStore {
         alert.informativeText = "VideoLibrary could not move \"\(item.title)\" to \(destinationLibrary.name): \(error.localizedDescription)"
         alert.alertStyle = .warning
         alert.addButton(withTitle: "OK")
+        alert.runModal()
+    }
+}
+
+// MARK: - iPhone sync (used by SyncHost)
+
+extension LibraryStore {
+    /// Videos whose current watch position came from a synced device. The
+    /// "delete after watching" check skips them: finishing a video on the
+    /// phone never deletes the Mac's copy. Watching it here clears the mark.
+    nonisolated static let syncedProgressKey = "syncedProgressIDs"
+
+    static var syncedProgressIDs: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: syncedProgressKey) ?? []) }
+        set { UserDefaults.standard.set(Array(newValue), forKey: syncedProgressKey) }
+    }
+
+    func syncLibraries() -> [SyncLibrary] {
+        refreshLibraryBookmarkResolution()
+        return sortedLibraries.map { library in
+            let available = library.isAvailable
+            let count = available ? (syncItems(in: library.id)?.count ?? 0) : 0
+            return SyncLibrary(id: library.id, name: library.name, available: available,
+                               isCurrent: library.id == selectedLibraryID,
+                               isExternal: library.isExternal, itemCount: count)
+        }
+    }
+
+    func syncLibrary(_ id: UUID) -> LibraryLocation? {
+        libraries.first { $0.id == id }
+    }
+
+    /// The library's items (in memory for the open one, else read from disk), or nil if offline.
+    func syncItems(in libraryID: UUID) -> [VideoItem]? {
+        guard let library = syncLibrary(libraryID), library.isAvailable else { return nil }
+        if libraryID == selectedLibraryID { return items }
+        guard let url = libraryPersistenceURL(for: libraryID) else { return nil }
+        return loadItems(from: url)
+    }
+
+    /// Applies watch positions from a synced device with their original
+    /// timestamps (so the newest still wins on the next sync).
+    func applySyncedProgress(_ stamps: [ProgressStamp], in libraryID: UUID) {
+        guard !stamps.isEmpty else { return }
+        var marked = Self.syncedProgressIDs
+        func apply(_ list: inout [VideoItem]) -> Bool {
+            var changed = false
+            for stamp in stamps {
+                guard let index = list.firstIndex(where: { $0.ytdlpID == stamp.ytdlpID }) else { continue }
+                list[index].watchProgress = max(0, stamp.seconds)
+                list[index].watchProgressUpdatedAt = stamp.updatedAt ?? Date()
+                marked.insert(stamp.ytdlpID)
+                changed = true
+            }
+            return changed
+        }
+        if libraryID == selectedLibraryID {
+            if apply(&items) { save() }
+        } else if let library = syncLibrary(libraryID), library.isAvailable,
+                  let url = libraryPersistenceURL(for: libraryID) {
+            var list = loadItems(from: url)
+            if apply(&list) { write(list, to: url) }
+        }
+        Self.syncedProgressIDs = marked
+    }
+
+    /// Indexes a video the phone just uploaded into `libraryID`.
+    func addSyncedVideo(infoJSON: URL, root: URL, progress: ProgressStamp?, in libraryID: UUID) -> Bool {
+        guard var item = DiskVideoInfo.read(from: infoJSON)?.videoItem() else { return false }
+        let references = DownloadedFileLocator.references(nearInfoJSONPath: infoJSON.path)
+        guard let video = references.video else { return false }
+        item.videoFilePath = video
+        item.thumbnailPath = references.thumbnail
+        item.subtitlePaths = references.subtitles
+        item.infoJSONPath = infoJSON.path
+        item.videoFileSize = (try? FileManager.default.attributesOfItem(atPath: video)[.size] as? Int64) ?? nil
+        let existed = syncItems(in: libraryID)?.contains { $0.ytdlpID == item.ytdlpID } ?? false
+        upsert(item, in: libraryID)
+        // A new video keeps the phone's position; an existing one merges by timestamp.
+        if let progress, !existed {
+            applySyncedProgress([progress], in: libraryID)
+        }
+        return true
+    }
+
+    // MARK: Sync selection files
+
+    nonisolated static func selectionURL(root: URL, deviceID: String) -> URL? {
+        guard deviceID.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }), !deviceID.isEmpty else { return nil }
+        return root.appendingPathComponent(".VideoLibrary/sync", isDirectory: true)
+            .appendingPathComponent("\(deviceID).json")
+    }
+
+    func syncSelection(for deviceID: String, in libraryID: UUID) -> SyncSelection {
+        guard let library = syncLibrary(libraryID),
+              let url = Self.selectionURL(root: library.url, deviceID: deviceID),
+              let data = try? Data(contentsOf: url),
+              let selection = try? JSONDecoder().decode(SyncSelection.self, from: data) else { return SyncSelection() }
+        return selection
+    }
+
+    func setSyncSelection(_ selection: SyncSelection, for deviceID: String, in libraryID: UUID) {
+        guard let library = syncLibrary(libraryID), library.isAvailable,
+              let url = Self.selectionURL(root: library.url, deviceID: deviceID) else { return }
+        let merged = SyncMerge.merge(syncSelection(for: deviceID, in: libraryID), selection)
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(merged) { try? data.write(to: url, options: .atomic) }
+        syncSelectionVersion += 1
+    }
+}
+
+extension LibraryStore {
+    /// Whether the open library's sync selection for `deviceID` includes the video.
+    func isKept(_ item: VideoItem, on deviceID: String) -> Bool {
+        _ = syncSelectionVersion
+        let selection = syncSelection(for: deviceID, in: selectedLibraryID)
+        return SyncMerge.selectedIDs(selection, in: items).contains(item.ytdlpID)
+    }
+
+    func isChannelKept(_ uploader: String, on deviceID: String) -> Bool {
+        _ = syncSelectionVersion
+        return syncSelection(for: deviceID, in: selectedLibraryID).channels.contains(uploader)
+    }
+
+    /// "Keep on iPhone" from a card's menu. Taking a video off that a channel
+    /// or rule still includes records it as an exception.
+    func toggleKept(_ item: VideoItem, on deviceID: String) {
+        var selection = syncSelection(for: deviceID, in: selectedLibraryID)
+        if isKept(item, on: deviceID) {
+            selection.videoIDs.remove(item.ytdlpID)
+            if SyncMerge.selectedIDs(selection, in: items).contains(item.ytdlpID) {
+                selection.excludedVideoIDs.insert(item.ytdlpID)
+            }
+        } else {
+            selection.excludedVideoIDs.remove(item.ytdlpID)
+            selection.videoIDs.insert(item.ytdlpID)
+        }
+        selection.updatedAt = Date()
+        setSyncSelection(selection, for: deviceID, in: selectedLibraryID)
+    }
+
+    /// "Send to iPhone" for several videos at once (or "Remove from iPhone").
+    func setKept(_ chosen: [VideoItem], _ keep: Bool, on deviceID: String) {
+        var selection = syncSelection(for: deviceID, in: selectedLibraryID)
+        let ids = Set(chosen.filter { $0.status == .downloaded }.map(\.ytdlpID))
+        guard !ids.isEmpty else { return }
+        if keep {
+            selection.excludedVideoIDs.subtract(ids)
+            selection.videoIDs.formUnion(ids)
+        } else {
+            selection.videoIDs.subtract(ids)
+            let stillIncluded = SyncMerge.selectedIDs(selection, in: items).intersection(ids)
+            selection.excludedVideoIDs.formUnion(stillIncluded)
+        }
+        selection.updatedAt = Date()
+        setSyncSelection(selection, for: deviceID, in: selectedLibraryID)
+    }
+
+    func toggleChannelKept(_ uploader: String, on deviceID: String) {
+        var selection = syncSelection(for: deviceID, in: selectedLibraryID)
+        if selection.channels.contains(uploader) {
+            selection.channels.remove(uploader)
+        } else {
+            selection.channels.insert(uploader)
+            // A channel added again brings back videos taken off before.
+            let channelIDs = Set(items.filter { $0.uploader == uploader }.map(\.ytdlpID))
+            selection.excludedVideoIDs.subtract(channelIDs)
+        }
+        selection.updatedAt = Date()
+        setSyncSelection(selection, for: deviceID, in: selectedLibraryID)
+    }
+}
+
+// MARK: - AirDrop (.vlvideo packages)
+
+extension LibraryStore {
+    /// Packs the video with its captions, thumbnail and position and offers it to AirDrop.
+    func sendWithAirDrop(_ item: VideoItem) {
+        let root = selectedLibraryURL
+        Task.detached(priority: .userInitiated) {
+            do {
+                let package = try VideoPackage.makeTemporaryPackage(for: item, root: root)
+                await MainActor.run {
+                    NSSharingService(named: .sendViaAirDrop)?.perform(withItems: [package])
+                }
+            } catch {
+                await MainActor.run { Self.showPackageError("Couldn't prepare “\(item.title)” for AirDrop", error) }
+            }
+        }
+    }
+
+    /// Adds a received `.vlvideo` to the open library (same video: newest position wins).
+    func importVideoPackage(_ url: URL) {
+        guard url.pathExtension.lowercased() == VideoPackage.fileExtension else { return }
+        guard selectedLibraryIsAvailable else {
+            Self.showPackageError("Couldn't add the video", SyncFailure(code: .libraryOffline, message: selectedLibraryUnavailableMessage))
+            return
+        }
+        let root = selectedLibraryURL
+        Task.detached(priority: .userInitiated) {
+            do {
+                let item = try VideoPackage.unpack(url, into: root)
+                await MainActor.run { self.addReceivedPackage(item) }
+            } catch {
+                await MainActor.run { Self.showPackageError("Couldn't add “\(url.deletingPathExtension().lastPathComponent)”", error) }
+            }
+        }
+    }
+
+    private func addReceivedPackage(_ item: VideoItem) {
+        let index = items.firstIndex { $0.ytdlpID == item.ytdlpID }
+        let merged = VideoPackage.merge(received: item, into: index.map { items[$0] })
+        if let index { items[index] = merged } else { items.append(merged) }
+        save()
+        scanVideoQuality()
+    }
+
+    private static func showPackageError(_ title: String, _ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = error.localizedDescription
         alert.runModal()
     }
 }

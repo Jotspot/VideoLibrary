@@ -93,6 +93,9 @@ final class DownloadTask: Identifiable, @unchecked Sendable {
         case needsSABRAddon
         /// The SABR add-on was tried and didn't get HD either.
         case sabrAddonFailed
+        /// yt-dlp couldn't solve YouTube's player challenge (it's out of
+        /// date), so the video came out below the chosen resolution.
+        case outdatedTools
     }
 
     enum Phase: Sendable {

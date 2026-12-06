@@ -20,6 +20,7 @@ struct PlayerView: View {
     @AppStorage(CaptionPreference.color) private var captionColor = CaptionColor.white
     @AppStorage(CaptionPreference.background) private var captionBackground = CaptionBackground.box
     @AppStorage(CaptionPreference.backgroundOpacity) private var captionBackgroundOpacity = 0.72
+    @AppStorage(CaptionPreference.edge) private var captionEdge = CaptionEdge.shadow
     @AppStorage(CaptionPreference.position) private var captionPosition = CaptionPosition.bottom
     @AppStorage(CaptionPreference.revealWords) private var captionRevealWords = true
     @AppStorage(CaptionPreference.animated) private var captionAnimated = false
@@ -435,6 +436,7 @@ struct PlayerView: View {
             color: captionColor,
             background: captionBackground,
             backgroundOpacity: captionBackgroundOpacity,
+            edge: captionEdge,
             position: captionPosition,
             animated: captionAnimated
         )

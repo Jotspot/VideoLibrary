@@ -66,41 +66,27 @@ swiftc \
   -Xcc -IVendor/GCDWebServer/Responses \
   -parse-as-library \
   -O \
-  Sources/VideoLibrary/Models/VideoItem.swift \
+  Sources/Shared/*/*.swift \
   Sources/VideoLibrary/Models/DownloadTask.swift \
-  Sources/VideoLibrary/Models/SubtitleCue.swift \
-  Sources/VideoLibrary/Models/SuggestedVideo.swift \
-  Sources/VideoLibrary/Models/DownloadFailure.swift \
-  Sources/VideoLibrary/Models/MusicModels.swift \
   Sources/VideoLibrary/Services/LibraryStore.swift \
-  Sources/VideoLibrary/Services/VideoImporter.swift \
   Sources/VideoLibrary/Services/SABRAddon.swift \
-  Sources/VideoLibrary/Services/DebugLog.swift \
-  Sources/VideoLibrary/Services/KeychainStore.swift \
-  Sources/VideoLibrary/Services/SecureStore.swift \
   Sources/VideoLibrary/Services/SecurityCheck.swift \
   Sources/VideoLibrary/Services/BrowserCookieImporter.swift \
   Sources/VideoLibrary/Services/YouTubeFeedService.swift \
   Sources/VideoLibrary/Services/NebulaAccount.swift \
-  Sources/VideoLibrary/Services/MusicScanner.swift \
   Sources/VideoLibrary/Services/MusicLibraryStore.swift \
-  Sources/VideoLibrary/Services/MusicPlayerService.swift \
-  Sources/VideoLibrary/Services/CookieCache.swift \
-  Sources/VideoLibrary/Services/DownloadedFileLocator.swift \
   Sources/VideoLibrary/Services/YtDlpService.swift \
   Sources/VideoLibrary/Services/YouTubeOAuthService.swift \
   Sources/VideoLibrary/Services/YouTubeSuggestionsStore.swift \
   Sources/VideoLibrary/Services/LocalSharingServer.swift \
-  Sources/VideoLibrary/Services/NativePlayerService.swift \
   Sources/VideoLibrary/Services/VideoSharingService.swift \
-  Sources/VideoLibrary/Services/SubtitleParser.swift \
   Sources/VideoLibrary/Services/ToolsService.swift \
+  Sources/VideoLibrary/Services/SyncHost.swift \
   Sources/VideoLibrary/Views/RootView.swift \
   Sources/VideoLibrary/Views/SidebarView.swift \
   Sources/VideoLibrary/Views/LibraryGridView.swift \
   Sources/VideoLibrary/Views/VideoCardView.swift \
   Sources/VideoLibrary/Views/AVKitPlayerView.swift \
-  Sources/VideoLibrary/Views/CaptionStyle.swift \
   Sources/VideoLibrary/Views/PlayerView.swift \
   Sources/VideoLibrary/Views/MiniPlayerView.swift \
   Sources/VideoLibrary/Views/MusicView.swift \
@@ -112,6 +98,7 @@ swiftc \
   Sources/VideoLibrary/Views/SuggestionsView.swift \
   Sources/VideoLibrary/Views/ToolbarContent.swift \
   Sources/VideoLibrary/Views/SettingsView.swift \
+  Sources/VideoLibrary/Views/IPhoneSettingsView.swift \
   Sources/VideoLibrary/Views/YouTubeSignInView.swift \
   Sources/VideoLibrary/Views/YouTubeSignInControls.swift \
   Sources/VideoLibrary/VideoLibraryApp.swift \

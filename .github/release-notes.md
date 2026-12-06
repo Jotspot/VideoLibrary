@@ -10,3 +10,7 @@ Or by hand:
 4. Install the download tools: `brew install yt-dlp ffmpeg deno` (Settings › Tools can do this for you).
 
 Requires macOS 26 (Tahoe) or later on Apple silicon.
+
+### iPhone
+
+Add `https://github.com/Jotspot/VideoLibrary/releases/latest/download/altstore.json` as a source in [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), or download **VideoLibrary.ipa** below and open it with your sideloading app. Requires iOS 26 or later.

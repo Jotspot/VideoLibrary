@@ -4,12 +4,14 @@ import SwiftUI
 struct VideoLibraryApp: App {
     @State private var store: LibraryStore
     @State private var suggestionsStore: YouTubeSuggestionsStore
+    @State private var syncHost = SyncHost()
     @AppStorage("playerOpensFullScreen") private var playerOpensFullScreen = false
 
     init() {
         // Encrypt any plaintext secrets left by older versions before
         // anything reads them.
         SecurityCheck.shared.migrateAtLaunch()
+        CaptionPreference.migrate()   // old "Outline" background → edge style
         _store = State(initialValue: LibraryStore())
         _suggestionsStore = State(initialValue: YouTubeSuggestionsStore())
 
@@ -26,6 +28,10 @@ struct VideoLibraryApp: App {
         WindowGroup {
             RootView(suggestionsStore: suggestionsStore)
                 .environment(store)
+                .environment(syncHost)
+                .task { syncHost.attach(store) }
+                .onOpenURL { url in store.importVideoPackage(url) }
+                .modifier(SignInRequestAlert(host: syncHost))
         }
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified(showsTitle: false))
@@ -56,6 +62,7 @@ struct VideoLibraryApp: App {
         Settings {
             SettingsView(suggestionsStore: suggestionsStore)
                 .environment(store)
+                .environment(syncHost)
         }
     }
 }

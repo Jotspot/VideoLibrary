@@ -10,6 +10,7 @@ struct SuggestionsView: View {
     @AppStorage("suggestionsDownloadLibraryID") private var downloadLibraryIDRaw = ""
     @AppStorage("suggestionsHideShorts") private var hideShorts = true
     @AppStorage(AppPreference.minimumLength) private var minimumLength = 60
+    @AppStorage(AppPreference.hideLivestreams) private var hideLivestreams = true
     @Environment(\.openSettings) private var openSettings
     @Bindable var suggestionsStore: YouTubeSuggestionsStore
 
@@ -24,16 +25,15 @@ struct SuggestionsView: View {
     }
 
     private var visibleSuggestions: [SuggestedVideo] {
-        guard hideShorts else { return notDownloadedSuggestions }
         // Real Shorts, plus short regular clips (ads, teasers) under the
-        // chosen minimum length, which most people also think of as Shorts.
-        return notDownloadedSuggestions.filter { video in
-            !video.looksLikeShort && (video.duration ?? .infinity) >= Double(minimumLength)
-        }
+        // chosen minimum length, which most people also think of as Shorts;
+        // and livestreams (live, upcoming and past streams).
+        let filter = SuggestionFilter(hideShorts: hideShorts, minimumLength: minimumLength, hideLivestreams: hideLivestreams)
+        return notDownloadedSuggestions.filter(filter.allows)
     }
 
     private var hiddenShortsCount: Int {
-        hideShorts ? notDownloadedSuggestions.count - visibleSuggestions.count : 0
+        notDownloadedSuggestions.count - visibleSuggestions.count
     }
 
     private var selectedDownloadResolution: DownloadResolution {
@@ -71,7 +71,7 @@ struct SuggestionsView: View {
                         systemImage: "magnifyingglass",
                         description: Text(suggestionsStore.searchError
                             ?? (hiddenShortsCount > 0
-                                ? "\(hiddenShortsCount) Shorts and short clips are hidden. Turn off Hide Shorts to see them."
+                                ? "\(hiddenShortsCount) videos are hidden by Hide Shorts or Hide Livestreams. Turn those off to see them."
                                 : "Try different words."))
                     )
                     .frame(maxWidth: .infinity)
@@ -83,7 +83,7 @@ struct SuggestionsView: View {
                         "No New Suggestions",
                         systemImage: "sparkles.tv",
                         description: Text(hiddenShortsCount > 0
-                            ? "\(hiddenShortsCount) Shorts and short clips are hidden. Turn off Hide Shorts to see them, or refresh to check your subscriptions."
+                            ? "\(hiddenShortsCount) videos are hidden by Hide Shorts or Hide Livestreams. Turn those off to see them, or refresh to check your subscriptions."
                             : "Refresh to check your subscriptions, or download more videos so the app has more channels to suggest from later.")
                     )
                     .frame(maxWidth: .infinity)
@@ -183,7 +183,7 @@ struct SuggestionsView: View {
             }
 
             if let lastRefreshDate = suggestionsStore.lastRefreshDate {
-                Text("\(subscriptionSummary)\(hiddenShortsCount > 0 ? ", \(hiddenShortsCount) Shorts & short clips hidden" : ""). Last refreshed \(lastRefreshDate.formatted(date: .abbreviated, time: .shortened)).")
+                Text("\(subscriptionSummary)\(hiddenShortsCount > 0 ? ", \(hiddenShortsCount) hidden by filters" : ""). Last refreshed \(lastRefreshDate.formatted(date: .abbreviated, time: .shortened)).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -224,6 +224,14 @@ struct SuggestionsView: View {
             .help(hideShorts
                 ? "Shorts and clips under the minimum length (Settings) are hidden. Click to show them."
                 : "Click to hide YouTube Shorts from suggestions.")
+
+            Toggle(isOn: $hideLivestreams) {
+                Label("Hide Livestreams", systemImage: "dot.radiowaves.left.and.right")
+            }
+            .toggleStyle(.button)
+            .help(hideLivestreams
+                ? "Live, upcoming and past livestreams are hidden. Click to show them."
+                : "Click to hide livestreams from suggestions.")
 
             Button {
                 openSettings(tab: .suggestions)
