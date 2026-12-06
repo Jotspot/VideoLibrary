@@ -10,6 +10,6 @@ OUT=.build/repo
 python3 scripts/build-repo.py "$OUT"
 
 if ! npx -y wrangler@4 pages project list 2>/dev/null | grep -q "mistr-repo"; then
-    npx -y wrangler@4 pages project create mistr-repo --production-branch main
+    npx -y wrangler@4 pages project create mistr-repo --production-branch main --force
 fi
 npx -y wrangler@4 pages deploy "$OUT" --project-name mistr-repo --branch main --commit-dirty=true
