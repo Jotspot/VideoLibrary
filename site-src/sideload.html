@@ -1,0 +1,122 @@
+<!--
+  Body of docs/sideload.html. scripts/build_pages.py wraps it in the site's
+  header and footer. Edit this file, not docs/sideload.html.
+  title: Sideload VideoLibrary on iPhone
+  description: How to install VideoLibrary for iPhone with AltStore, SideStore, Impactor, Sideloadly or FlareStore.
+-->
+<main class="guide">
+  <div class="container">
+    <div class="guide-head">
+      <div>
+        <h1>Sideload VideoLibrary on iPhone</h1>
+      </div>
+      <div>
+        <p>VideoLibrary for iPhone isn't on the App Store, because App Store rules don't allow a video downloader. You install it yourself ("sideload" it) with an app that signs it for your iPhone. It's free with your own Apple ID and takes about ten minutes the first time.</p>
+        <p class="guide-meta">Needs iOS 26 or later. VideoLibrary <span data-version>26.12.1</span>.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://repo.mistr.uk"><svg class="i"><use href="#smartphone"/></svg>Add the source</a>
+          <a class="btn btn-secondary" href="https://github.com/Jotspot/VideoLibrary/releases/latest/download/VideoLibrary.ipa"><svg class="i"><use href="#download"/></svg>Download VideoLibrary.ipa</a>
+        </div>
+      </div>
+    </div>
+
+    <ol class="install-steps">
+      <li>
+        <div class="step-number">1</div>
+        <div class="step-body">
+          <h2>Pick a way to sideload</h2>
+          <p>Any of these works. If you've never sideloaded before, start with AltStore or SideStore: they keep VideoLibrary updated from our source.</p>
+
+          <div class="choice">
+            <h3>AltStore (recommended)</h3>
+            <p>Install <b>AltServer</b> on your Mac or PC, then use it to put <b>AltStore</b> on your iPhone. AltStore installs apps from sources, shows updates, and re-signs your apps over Wi-Fi while AltServer is running on your computer. <a href="https://altstore.io">altstore.io</a></p>
+          </div>
+
+          <div class="choice">
+            <h3>SideStore</h3>
+            <p>A version of AltStore that refreshes apps on the iPhone itself, with no computer after the first setup. Setting it up takes a few more steps (follow its guide). Sources work the same as in AltStore. <a href="https://sidestore.io">sidestore.io</a></p>
+          </div>
+
+          <div class="choice">
+            <h3>Impactor</h3>
+            <p>A free, open-source app for Mac, Windows and Linux. Connect your iPhone with a cable, sign in with your Apple ID and drop in <b>VideoLibrary.ipa</b>. On a Mac you can install it with <span class="inline-code">brew install --cask impactor</span>. Re-sign from your computer every 7 days. <a href="https://github.com/claration/Impactor">github.com/claration/Impactor</a></p>
+          </div>
+
+          <div class="choice">
+            <h3>Sideloadly</h3>
+            <p>A free app for Mac and Windows. Connect your iPhone, drag <b>VideoLibrary.ipa</b> into the window, enter your Apple ID and click <b>Start</b>. It can refresh the app over Wi-Fi while your computer is on. <a href="https://sideloadly.io">sideloadly.io</a></p>
+          </div>
+
+          <div class="choice">
+            <h3>FlareStore</h3>
+            <p>A paid signing service that works without a computer: it signs <b>VideoLibrary.ipa</b> with its own certificate, so there's no 7-day refresh. If Apple revokes that certificate, the app stops opening until you sign it again. Follow FlareStore's own setup steps.</p>
+          </div>
+        </div>
+      </li>
+
+      <li>
+        <div class="step-number">2</div>
+        <div class="step-body">
+          <h2>Install VideoLibrary</h2>
+          <p><b>AltStore or SideStore:</b> on your iPhone, open <a href="https://repo.mistr.uk">repo.mistr.uk</a> and tap <b>Add to AltStore</b> or <b>Add to SideStore</b>, or add this source by hand. Then open the source and tap <b>Free</b> next to VideoLibrary.</p>
+          <div class="command">
+            <code id="source-url">https://repo.mistr.uk/altstore.json</code>
+            <button class="btn btn-secondary copy" type="button" data-copy="source-url">Copy</button>
+          </div>
+          <p><b>Everything else:</b> download <a href="https://github.com/Jotspot/VideoLibrary/releases/latest/download/VideoLibrary.ipa">VideoLibrary.ipa</a> from the latest release and open it with your sideloading app.</p>
+        </div>
+      </li>
+
+      <li>
+        <div class="step-number">3</div>
+        <div class="step-body">
+          <h2>Allow it to open</h2>
+          <p>The first time you sideload with your Apple ID, iOS asks you to allow it:</p>
+          <ol class="substeps">
+            <li>Turn on <b>Settings › Privacy &amp; Security › Developer Mode</b> and restart when asked. (Not needed for FlareStore.)</li>
+            <li>If VideoLibrary says <i>"Untrusted Developer"</i>, open <b>Settings › General › VPN &amp; Device Management</b>, tap your Apple ID (or the certificate's name) and tap <b>Trust</b>.</li>
+          </ol>
+        </div>
+      </li>
+
+      <li>
+        <div class="step-number">4</div>
+        <div class="step-body">
+          <h2>Keep it signed</h2>
+          <p>Apps signed with a free Apple ID stop opening after 7 days unless they're refreshed. AltStore and SideStore refresh in the background, and Sideloadly and Impactor re-sign when you connect again. Refreshing never deletes your videos.</p>
+          <p class="note">A free Apple ID can have 3 sideloaded apps at once and create 10 app IDs a week. VideoLibrary uses 2 (the app and its <b>Download in VideoLibrary</b> share action).</p>
+        </div>
+      </li>
+
+      <li>
+        <div class="step-number">5</div>
+        <div class="step-body">
+          <h2>Pair it with your Mac (optional)</h2>
+          <p>On the Mac, open <b>Settings › iPhone › Pair iPhone…</b>; on the iPhone, <b>Settings › Mac Sync › Pair with a Mac</b>. Then watch progress, videos and music sync whenever both are open. <a href="/manual/iphone">Read more about VideoLibrary for iPhone</a>.</p>
+        </div>
+      </li>
+    </ol>
+
+    <div class="guide-help">
+      <h2>Stuck?</h2>
+      <ul class="list">
+        <li><svg class="i"><use href="#check"/></svg><span><b>"Unable to install"?</b> Check that the iPhone runs iOS 26 or later, and that you haven't hit the free Apple ID's limit of 3 apps (remove one in your sideloading app).</span></li>
+        <li><svg class="i"><use href="#check"/></svg><span><b>The app stopped opening?</b> It expired. Refresh it in AltStore or SideStore, or sign it again with your computer.</span></li>
+        <li><svg class="i"><use href="#check"/></svg><span><b>No progress card for background downloads?</b> iOS only shows it when the app keeps its original ID, and most sideloading apps change it. Downloads still continue in the background.</span></li>
+        <li><svg class="i"><use href="#check"/></svg><span><b>Don't want to sideload?</b> Turn on <a href="/#sharing">Wi-Fi sharing</a> on your Mac and stream your library in Safari instead.</span></li>
+        <li><svg class="i"><use href="#check"/></svg><span>Still stuck? <a href="https://github.com/Jotspot/VideoLibrary/issues">Open an issue on GitHub</a>.</span></li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<script>
+document.querySelectorAll('[data-copy]').forEach(button => {
+  button.addEventListener('click', async () => {
+    const text = document.getElementById(button.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+    catch { button.textContent = 'Select and copy'; }
+    setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+  });
+});
+</script>

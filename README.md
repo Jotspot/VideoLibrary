@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/Jotspot/VideoLibrary/releases/latest/download/VideoLibrary.dmg"><b>Download for Mac</b></a> ·
+  <a href="https://video.mistr.uk/sideload.html"><b>Sideload for iOS</b></a> ·
   <a href="https://video.mistr.uk/">Website</a> ·
   <a href="https://video.mistr.uk/changelog.html">Changelog</a> ·
   <a href="https://github.com/Jotspot/VideoLibrary/releases">All releases</a>
@@ -36,6 +37,7 @@ VideoLibrary is a front end and library for [yt-dlp](https://github.com/yt-dlp/y
 
 - [Features](#features)
 - [Install](#install)
+- [iPhone (sideloading)](#iphone-sideloading)
 - [Getting started](#getting-started)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Privacy and security](#privacy-and-security)
@@ -127,6 +129,16 @@ This installs the app and its download tools (yt-dlp, FFmpeg, Deno), and the app
 **Requirements:** macOS 26 (Tahoe) or later, Apple silicon.
 
 The tools are deliberately *not* bundled, so you can keep them current with `brew upgrade` (YouTube changes often, and an up-to-date yt-dlp fixes most download problems).
+
+
+## iPhone (sideloading)
+
+VideoLibrary for iPhone downloads and plays videos on the phone (yt-dlp is built in) and syncs with the Mac app. It isn't on the App Store, so you sideload it, free, with your own Apple ID. Needs iOS 26 or later. The **[sideloading guide](https://video.mistr.uk/sideload.html)** walks through every step.
+
+- **AltStore or SideStore (recommended):** add the source `https://repo.mistr.uk/altstore.json` (or open [repo.mistr.uk](https://repo.mistr.uk) on your iPhone and tap **Add to AltStore / SideStore**), then install VideoLibrary from it. Updates show up there, and the app is refreshed every 7 days for you.
+- **[Impactor](https://github.com/claration/Impactor), [Sideloadly](https://sideloadly.io) or a signing service like FlareStore:** download **[VideoLibrary.ipa](https://github.com/Jotspot/VideoLibrary/releases/latest/download/VideoLibrary.ipa)** from the latest release and sign it with your tool.
+
+The first time, turn on **Settings › Privacy & Security › Developer Mode**, and trust your Apple ID in **Settings › General › VPN & Device Management** if iOS asks. To sync, pair it with the Mac in the Mac's **Settings › iPhone**; see [VideoLibrary for iPhone](https://video.mistr.uk/manual/iphone) in the manual.
 
 ## Getting started
 
