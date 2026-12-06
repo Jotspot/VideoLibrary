@@ -56,11 +56,9 @@ final class PhoneMusicStore {
                                             path: Self.downloadedFolder.path), at: 0)
         }
         NotificationCenter.default.addObserver(forName: Self.songsDownloaded, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                Task { @MainActor [weak self] in
-                    guard let self else { return }
-                    await self.rescan()
-                }
+            // Explicit types: Xcode 26's compiler finds this Task init ambiguous otherwise.
+            Task<Void, Never> { @MainActor [weak self] in
+                await self?.rescan()
             }
         }
     }
