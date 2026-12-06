@@ -37,61 +37,21 @@ struct SuggestionsView: View {
                                        hideLivestreams: hideLivestreams).allows)
     }
 
+    private var signInRejectedMessage: String {
+        if let source = UserDefaults.standard.string(forKey: "signInSource") {
+            return "YouTube sent back an empty feed, so it no longer accepts the sign-in copied from \(source). A sign-in imported from a browser stops working once that browser renews it. Signing in on this iPhone keeps working on its own."
+        }
+        return "YouTube sent back an empty feed, so it no longer accepts the saved sign-in. Sign in again to see your feed."
+    }
+
+    private var loadingMessage: String {
+        searchedFor.isEmpty ? "Loading your \(kind.rawValue.lowercased()) feed…" : "Searching YouTube for “\(searchedFor)”…"
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if searchedFor.isEmpty {
-                    Picker("Feed", selection: $kind) {
-                        ForEach(Feed.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if !CookieCache.hasYouTubeSignIn && searchedFor.isEmpty && macForFeed == nil {
-                    ContentUnavailableView {
-                        Label("Sign In to See Your Feed", systemImage: "person.crop.circle.badge.questionmark")
-                    } description: {
-                        Text("Sign in to YouTube in Settings (or get the sign-in from your Mac) to see your subscriptions here. Search works without it.")
-                    }
-                } else if signInRejected && searchedFor.isEmpty && videos.isEmpty {
-                    ContentUnavailableView {
-                        Label("YouTube Didn't Accept the Sign-In", systemImage: "person.crop.circle.badge.exclamationmark")
-                    } description: {
-                        Text(UserDefaults.standard.string(forKey: "signInSource").map {
-                            "YouTube sent back an empty feed, so it no longer accepts the sign-in copied from \($0). A sign-in imported from a browser stops working once that browser renews it. Signing in on this iPhone keeps working on its own."
-                        } ?? "YouTube sent back an empty feed, so it no longer accepts the saved sign-in. Sign in again to see your feed.")
-                    } actions: {
-                        NavigationLink("Sign In on This iPhone") { AccountsView() }
-                            .buttonStyle(.borderedProminent)
-                        Button("Try Again") { Task { await load() } }
-                    }
-                } else if let error {
-                    ContentUnavailableView("Couldn't Load", systemImage: "exclamationmark.triangle", description: Text(error))
-                } else if loading && videos.isEmpty {
-                    VStack(spacing: 14) {
-                        ProgressView().controlSize(.large)
-                        Text(searchedFor.isEmpty ? "Loading your \(kind.rawValue.lowercased()) feed…" : "Searching YouTube for “\(searchedFor)”…")
-                            .font(.headline).multilineTextAlignment(.center)
-                        Text("This can take a few seconds.").font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 80)
-                } else {
-                    if loading {
-                        // Refreshing a list that's already showing.
-                        HStack(spacing: 8) {
-                            ProgressView()
-                            Text(searchedFor.isEmpty ? "Refreshing…" : "Searching…").font(.subheadline.weight(.medium))
-                        }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .glassEffect(.regular, in: .capsule)
-                        .frame(maxWidth: .infinity)
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 14)], spacing: 16) {
-                        ForEach(shown) { video in
-                            SuggestionCard(video: video, state: state(of: video),
-                                           open: { chosen = video }, download: { download(video) })
-                        }
-                    }
-                }
+                feedContent
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
@@ -142,6 +102,60 @@ struct SuggestionsView: View {
                 Button("Download") { download(video) }
                 Button("Download Audio Only") { download(video, audioOnly: true) }
                 ShareLink(item: video.youtubeURL) { Text("Share Link…") }
+            }
+        }
+    }
+
+    /// Split out of `body` so older compilers can type-check it in time.
+    @ViewBuilder private var feedContent: some View {
+        if searchedFor.isEmpty {
+            Picker("Feed", selection: $kind) {
+                ForEach(Feed.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        }
+        if !CookieCache.hasYouTubeSignIn && searchedFor.isEmpty && macForFeed == nil {
+            ContentUnavailableView {
+                Label("Sign In to See Your Feed", systemImage: "person.crop.circle.badge.questionmark")
+            } description: {
+                Text("Sign in to YouTube in Settings (or get the sign-in from your Mac) to see your subscriptions here. Search works without it.")
+            }
+        } else if signInRejected && searchedFor.isEmpty && videos.isEmpty {
+            ContentUnavailableView {
+                Label("YouTube Didn't Accept the Sign-In", systemImage: "person.crop.circle.badge.exclamationmark")
+            } description: {
+                Text(signInRejectedMessage)
+            } actions: {
+                NavigationLink("Sign In on This iPhone") { AccountsView() }
+                    .buttonStyle(.borderedProminent)
+                Button("Try Again") { Task { await load() } }
+            }
+        } else if let error {
+            ContentUnavailableView("Couldn't Load", systemImage: "exclamationmark.triangle", description: Text(error))
+        } else if loading && videos.isEmpty {
+            VStack(spacing: 14) {
+                ProgressView().controlSize(.large)
+                Text(loadingMessage)
+                    .font(.headline).multilineTextAlignment(.center)
+                Text("This can take a few seconds.").font(.subheadline).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity).padding(.top, 80)
+        } else {
+            if loading {
+                // Refreshing a list that's already showing.
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(searchedFor.isEmpty ? "Refreshing…" : "Searching…").font(.subheadline.weight(.medium))
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .glassEffect(.regular, in: .capsule)
+                .frame(maxWidth: .infinity)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 14)], spacing: 16) {
+                ForEach(shown) { video in
+                    SuggestionCard(video: video, state: state(of: video),
+                                   open: { chosen = video }, download: { download(video) })
+                }
             }
         }
     }

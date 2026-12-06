@@ -5,7 +5,7 @@ VideoLibrary versions are `YY.MM.N`: the year, the month, and the release number
 ## 26.12.1 — 2026-12-06
 
 ### New
-- **VideoLibrary for iPhone.** Download videos right on your iPhone (yt-dlp is built in), watch them offline with your caption style, Picture in Picture and AirPlay, and browse your YouTube feed in Suggestions. Install it with AltStore or SideStore: add the source `https://github.com/Jotspot/VideoLibrary/releases/latest/download/altstore.json`, or download **VideoLibrary.ipa** below. Needs iOS 26.
+- **VideoLibrary for iPhone.** Download videos right on your iPhone (yt-dlp is built in), watch them offline with your caption style, Picture in Picture and AirPlay, and browse your YouTube feed in Suggestions. Install it with AltStore or SideStore: add the source `https://repo.mistr.uk/altstore.json`, or download **VideoLibrary.ipa** below. Needs iOS 26.
 - **Sync with your iPhone.** Pair a phone in Settings › **iPhone**, and watch progress, videos and music sync whenever both apps are open nearby, over Wi-Fi, directly (like AirDrop) or over USB. Choose what the phone keeps with rules (channels, newest unwatched, recent days, videos in progress, a size limit), or send single videos with **Send to <iPhone>** in a video's right-click menu. Deleting never crosses devices.
 - **Send with AirDrop.** A video's right-click menu sends it, with captions, thumbnail and watch progress, to another Mac or iPhone running VideoLibrary.
 - **Caption text edge.** Settings › Captions has a separate **Text Edge** (drop shadow, outline, raised, depressed) that works with any background.

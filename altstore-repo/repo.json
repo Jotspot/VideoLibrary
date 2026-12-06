@@ -1,0 +1,24 @@
+{
+  "name": "mistr",
+  "identifier": "uk.mistr.repo",
+  "subtitle": "Apps by Jotspot, for AltStore and SideStore.",
+  "description": "Apps that aren't on the App Store, signed with your own Apple ID by AltStore or SideStore. Updates show up in your sideloading app.",
+  "website": "https://repo.mistr.uk",
+  "tintColor": "#4A6CF7",
+  "apps": [
+    {
+      "slug": "videolibrary",
+      "name": "VideoLibrary",
+      "bundleIdentifier": "com.videolibrary.ios",
+      "developerName": "Jotspot",
+      "subtitle": "Download and watch video offline.",
+      "description": "Download videos from YouTube, Nebula and 1,000+ other sites right on your iPhone, keep them in your library and watch them offline with word-timed captions, Picture in Picture and AirPlay.\n\n• Downloads run on the phone (yt-dlp built in), in the background too\n• Syncs videos, watch progress and music with VideoLibrary on your Mac, nearby or over USB\n• Suggestions from your YouTube feed, Optimize Storage, Shortcuts and the share sheet",
+      "category": "entertainment",
+      "tintColor": "#4A6CF7",
+      "website": "https://video.mistr.uk",
+      "github": "Jotspot/VideoLibrary",
+      "ipaAsset": "VideoLibrary.ipa",
+      "minOSVersion": "26.0"
+    }
+  ]
+}

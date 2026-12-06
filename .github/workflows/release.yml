@@ -32,6 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Show toolchain
+        run: xcodebuild -version
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -147,8 +150,9 @@ jobs:
           fi
           rm -f "$KEY"
 
-  # Adds the iPhone app and the AltStore source to the release the build job
-  # made. A failed iOS build never holds up the Mac release.
+  # Adds the iPhone app to the release the build job made. A failed iOS
+  # build never holds up the Mac release. The AltStore source at
+  # repo.mistr.uk (deploy-repo.sh) links to this IPA.
   ios-release:
     needs: [build, ios]
     runs-on: ubuntu-latest
@@ -159,12 +163,11 @@ jobs:
         with:
           name: VideoLibrary-iOS
 
-      - name: Upload VideoLibrary.ipa and altstore.json
+      - name: Upload VideoLibrary.ipa
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(python3 -c "import plistlib;print(plistlib.load(open('Info.plist','rb'))['CFBundleShortVersionString'])")
-          TAG="v$VERSION"
-          python3 scripts/ios/altstore-source.py VideoLibrary.ipa "$VERSION" \
-            "https://github.com/${{ github.repository }}/releases/download/$TAG/VideoLibrary.ipa" altstore.json
-          gh release upload "$TAG" VideoLibrary.ipa altstore.json --clobber
+          gh release upload "v$VERSION" VideoLibrary.ipa --clobber
+          # An older version of this job attached the source here; it lives on repo.mistr.uk now.
+          gh release delete-asset "v$VERSION" altstore.json --yes 2>/dev/null || true
