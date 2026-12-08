@@ -2,6 +2,16 @@
 
 VideoLibrary versions are `YY.MM.N`: the year, the month, and the release number within that month.
 
+## 26.12.2 — 2026-12-08
+
+### New
+- **Updates from inside the app.** VideoLibrary checks for a new version twice a day and downloads and verifies it in the background. When it's ready, a reminder at the top of your library offers **Update Now**: the new version is swapped in and the app reopens, with no download to open and no Terminal command to unblock it. Dismiss the reminder and it won't come back for that version. **Check for Updates…** is in the VideoLibrary menu, and Settings › General › **Updates** can turn the checks off (**Don't Check**). Updates start working from this version on, so install 26.12.2 from the website one last time.
+- **Move to Applications.** Opened from Downloads, the Desktop or the disk image, VideoLibrary offers to move itself to Applications and removes the copy it was opened from.
+
+### Fixed
+- **Two songs no longer play at once.** Closing the window kept its music playing, and reopening it made a second player. A play command from the media keys or headphones (AirPods resuming, for example) then started the second song as well, and pausing or skipping changed both. A new window tab did the same. The app now has one music player that a closed window doesn't leave behind, the media keys control only that player, and window tabs are gone.
+- **Music search works everywhere.** The search box did nothing in the Playlists view or on an open album, artist or playlist. It now filters those too, matches every word you type across title, artist, album, genre and file name, ignores accents, and says when nothing matches. The same search is on iPhone.
+
 ## 26.12.1 — 2026-12-06
 
 ### New

@@ -82,6 +82,8 @@ swiftc \
   Sources/VideoLibrary/Services/VideoSharingService.swift \
   Sources/VideoLibrary/Services/ToolsService.swift \
   Sources/VideoLibrary/Services/SyncHost.swift \
+  Sources/VideoLibrary/Services/UpdateService.swift \
+  Sources/VideoLibrary/Services/AppInstaller.swift \
   Sources/VideoLibrary/Views/RootView.swift \
   Sources/VideoLibrary/Views/SidebarView.swift \
   Sources/VideoLibrary/Views/LibraryGridView.swift \

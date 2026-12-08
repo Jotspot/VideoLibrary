@@ -87,8 +87,35 @@ private struct GeneralSettingsView: View {
     @AppStorage(AppPreference.autoDeleteFinished) private var autoDeleteFinished = false
     @AppStorage(AppPreference.autoDeleteThreshold) private var autoDeleteThreshold = 100
 
+    @AppStorage(UpdateService.modeKey) private var updateMode = UpdateService.Mode.remind.rawValue
+    private var updates: UpdateService { .shared }
+
     var body: some View {
         Form {
+            Section {
+                Picker("New versions", selection: $updateMode) {
+                    ForEach(UpdateService.Mode.allCases) { Text($0.label).tag($0.rawValue) }
+                }
+                .onChange(of: updateMode) { _, mode in
+                    if mode == UpdateService.Mode.remind.rawValue { updates.checkInBackground() }
+                }
+                HStack {
+                    Text(updateStatus).foregroundStyle(.secondary)
+                    Spacer()
+                    if updates.available != nil {
+                        Button(updates.isInstalling ? "Updating…" : "Update Now") { updates.install() }
+                            .disabled(updates.isInstalling)
+                    }
+                    Button("Check Now") { updates.checkNow() }
+                        .disabled(updates.status == .checking || updates.isInstalling)
+                }
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text("With Remind Me, VideoLibrary checks GitHub for a new version twice a day and shows a reminder at the top of the library, once per version. Updating downloads the new version, checks it and reopens the app. Check for Updates… in the VideoLibrary menu always works.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Section("Player") {
                 Toggle("Open videos in full screen", isOn: $opensFullScreen)
                 Toggle("Resize the window to fit each video", isOn: $fitsWindowToVideo)
@@ -154,6 +181,23 @@ private struct GeneralSettingsView: View {
 }
 
 // MARK: - Captions
+
+private extension GeneralSettingsView {
+    var updateStatus: String {
+        let current = "Version \(updates.currentVersion?.description ?? "?")"
+        switch updates.status {
+        case .checking: return "\(current) · Checking…"
+        case .installing(let step): return step
+        case .failed: return "\(current) · Couldn't check"
+        case .idle, .upToDate:
+            if let available = updates.available { return "\(current) · \(available.version) is available" }
+            if let date = updates.lastChecked {
+                return "\(current) · Up to date (checked \(date.formatted(.relative(presentation: .named))))"
+            }
+            return current
+        }
+    }
+}
 
 private struct CaptionSettingsView: View {
     @AppStorage(AppPreference.captionsEnabled) private var captionsEnabled = true

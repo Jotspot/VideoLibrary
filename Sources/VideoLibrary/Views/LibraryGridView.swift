@@ -20,6 +20,9 @@ struct LibraryGridView: View {
     ]
 
     @State private var confirmDismissQuality = false
+    private var updates: UpdateService { .shared }
+    /// Read so the banner reacts to Settings › General › Updates.
+    @AppStorage(UpdateService.modeKey) private var updateMode = UpdateService.Mode.remind.rawValue
 
     var body: some View {
         // Sort/filter once per redraw (it was recomputed four times).
@@ -27,6 +30,10 @@ struct LibraryGridView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 libraryHeader
+
+                if updateMode == UpdateService.Mode.remind.rawValue, let release = updates.reminder {
+                    updateBanner(release)
+                }
 
                 if !store.lowQualityItemIDs.isEmpty {
                     qualityBanner
@@ -132,6 +139,42 @@ struct LibraryGridView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
+    }
+
+    private func updateBanner(_ release: UpdateService.Release) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.down.app.fill")
+                .font(.title2)
+                .foregroundStyle(.tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("VideoLibrary \(release.version) is available")
+                    .font(.headline)
+                if case .installing(let step) = updates.status {
+                    Text(step).font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(updates.prepared?.version == release.version
+                         ? "Downloaded and ready. Updating takes a moment and reopens the app."
+                         : "You have \(updates.currentVersion?.description ?? "an older version"). Updating takes a few seconds and reopens the app.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button("What's New") { NSWorkspace.shared.open(AppLinks.changelog) }
+            Button(updates.isInstalling ? "Updating…" : "Update Now") { updates.install() }
+                .buttonStyle(.borderedProminent)
+                .disabled(updates.isInstalling)
+            Button {
+                withAnimation(.smooth) { updates.dismissReminder() }
+            } label: {
+                Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .disabled(updates.isInstalling)
+            .help("Dismiss (it won't come back for this version)")
+        }
+        .padding(14)
+        .background(Color.accentColor.opacity(0.1), in: .rect(cornerRadius: 12))
     }
 
     private var qualityBanner: some View {

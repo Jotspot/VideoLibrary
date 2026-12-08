@@ -18,8 +18,9 @@ struct RootView: View {
     @State private var pendingAddURL = ""
     @State private var showSharingPanel = false
     @State private var player = NativePlayerService()
-    @State private var musicStore = MusicLibraryStore()
-    @State private var musicPlayer = MusicPlayerService()
+    /// App-wide (shared by every window), so only one song ever plays.
+    let musicStore: MusicLibraryStore
+    let musicPlayer: MusicPlayerService
     @AppStorage(MusicSettings.enabledKey) private var musicEnabled = false
     @AppStorage(MusicSettings.librariesKey) private var musicLibraryIDs = ""
     @AppStorage(MusicSettings.scopeKey) private var musicScope = "library"

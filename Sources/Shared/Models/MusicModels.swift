@@ -32,6 +32,19 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
     /// Album artist when tagged, otherwise the track artist.
     var displayAlbumArtist: String { albumArtist.isEmpty ? artist : albumArtist }
 
+    /// Whether the song matches a music search: every word of `query` must
+    /// appear in the title, artist, album artist, album, genre or file name (ignoring
+    /// case and accents), so "band bravo" finds "Bravo Tune" by Blue Band.
+    /// An empty query matches everything.
+    func matches(search query: String) -> Bool {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return true }
+        let fields = [title, artist, albumArtist, album, genre, (path as NSString).lastPathComponent]
+        return words.allSatisfy { word in
+            fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+
     /// Groups tracks into albums.
     var albumKey: String { "\(displayAlbumArtist.lowercased())|\(album.lowercased())" }
 
@@ -41,6 +54,13 @@ struct Song: Identifiable, Codable, Hashable, Sendable {
         return total >= 3600
             ? String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
             : String(format: "%d:%02d", total / 60, total % 60)
+    }
+}
+
+extension Array where Element == Song {
+    /// The songs matching a music search (all of them for an empty query).
+    func matching(search query: String) -> [Song] {
+        query.allSatisfy(\.isWhitespace) ? self : filter { $0.matches(search: query) }
     }
 }
 

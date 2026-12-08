@@ -15,13 +15,20 @@ struct MusicView: View {
     enum Section: String, CaseIterable { case songs = "Songs", albums = "Albums", artists = "Artists", playlists = "Playlists" }
 
     private var songs: [Song] {
-        let query = search.trimmingCharacters(in: .whitespaces)
-        let all = music.songs.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        guard !query.isEmpty else { return all }
-        return all.filter {
-            $0.title.localizedCaseInsensitiveContains(query) || $0.artist.localizedCaseInsensitiveContains(query)
-                || $0.album.localizedCaseInsensitiveContains(query)
-        }
+        music.songs.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            .matching(search: search)
+    }
+
+    private var isSearching: Bool { !search.allSatisfy(\.isWhitespace) }
+
+    /// While searching, a playlist shows when its name matches or it holds a
+    /// matching song; its page then lists just those songs.
+    private func searched(_ name: String, _ tracks: [Song]) -> [Song]? {
+        guard isSearching else { return tracks }
+        let words = search.split(whereSeparator: \.isWhitespace)
+        if words.allSatisfy({ name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }) { return tracks }
+        let matches = tracks.matching(search: search)
+        return matches.isEmpty ? nil : matches
     }
 
     var body: some View {
@@ -56,6 +63,10 @@ struct MusicView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 4, trailing: 0))
                     }
+                }
+                if isSearching, songs.isEmpty, section != .playlists {
+                    ContentUnavailableView.search(text: search)
+                        .listRowBackground(Color.clear)
                 }
                 switch section {
                 case .songs: songList(songs)
@@ -136,6 +147,7 @@ struct MusicView: View {
             }
         }
         let sorted = music.playlists.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .filter { searched($0.name, music.tracks(in: $0)) != nil }
         ForEach(sorted.filter { !music.isFromMac($0) }) { playlist in
             playlistLink(playlist)
         }
@@ -149,7 +161,7 @@ struct MusicView: View {
     }
 
     private func playlistLink(_ playlist: MusicPlaylist) -> some View {
-        let tracks = music.tracks(in: playlist)
+        let tracks = searched(playlist.name, music.tracks(in: playlist)) ?? []
         return NavigationLink {
             SongListScreen(title: playlist.name, songs: tracks)
         } label: {
@@ -169,7 +181,7 @@ struct MusicView: View {
     }
 
     private var folderList: some View {
-        ForEach(music.sources) { source in
+        ForEach(music.sources.filter { !isSearching || songs.contains(where: { $0.sourceID == source.id }) }) { source in
             let tracks = songs.filter { $0.sourceID == source.id }
             NavigationLink {
                 SongListScreen(title: source.name, songs: tracks.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending })

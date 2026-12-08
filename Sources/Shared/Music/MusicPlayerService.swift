@@ -54,7 +54,14 @@ final class MusicPlayerService {
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
-    @ObservationIgnored private var remoteCommandsInstalled = false
+    /// Every live player, so starting one can pause the others; and the one
+    /// the media keys / headphones / Control Center control. A window used
+    /// to keep its player alive after closing, and the reopened window made
+    /// a second one: both answered every play command (an AirPods resume
+    /// started a second song), and pause/skip then hit both.
+    private static let instances = NSHashTable<MusicPlayerService>.weakObjects()
+    private static weak var active: MusicPlayerService?
+    private static var remoteCommandsInstalled = false
     @ObservationIgnored private var lastSavedTime: Double = 0
     /// The music collection (library ID or "app") the queue came from.
     @ObservationIgnored var collectionKey: String?
@@ -74,6 +81,7 @@ final class MusicPlayerService {
     }
 
     init() {
+        Self.instances.add(self)
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 4), queue: .main) { [weak self] time in
             MainActor.assumeIsolated {
                 guard let self, time.seconds.isFinite else { return }
@@ -172,8 +180,7 @@ final class MusicPlayerService {
 
     func resume() {
         if player.currentItem == nil, !queue.isEmpty { load(index: currentIndex ?? 0); return }
-        willPlay?()
-        player.play()
+        startPlaying()
     }
 
     func pause() {
@@ -275,17 +282,30 @@ final class MusicPlayerService {
         }
         currentTime = 0
         duration = track.duration
-        if autoplay { willPlay?(); player.play() }
+        if autoplay { startPlaying() }
         if autoplay { onTrackStarted?(track) }
         updateNowPlaying()
         saveSession()
     }
 
+    /// Plays, after making this the player the remote commands control and
+    /// pausing any other one: only one song ever plays.
+    private func startPlaying() {
+        Self.active = self
+        for other in Self.instances.allObjects where other !== self && other.isPlayingNow {
+            other.pause()
+        }
+        willPlay?()
+        player.play()
+    }
+
+    /// The player's own state (isPlaying lags behind by a run-loop turn).
+    private var isPlayingNow: Bool { player.rate != 0 || player.timeControlStatus != .paused }
+
     private func trackEnded() {
         if repeatMode == .one {
             seek(to: 0)
-            willPlay?()
-            player.play()
+            startPlaying()
         } else {
             next()
         }
@@ -305,33 +325,39 @@ final class MusicPlayerService {
         }
     }
 
+    /// Installs the remote command handlers once per app; they act on the
+    /// active player only.
     func installRemoteCommands() {
-        guard !remoteCommandsInstalled else { return }
-        remoteCommandsInstalled = true
+        if Self.active == nil { Self.active = self }
+        guard !Self.remoteCommandsInstalled else { return }
+        Self.remoteCommandsInstalled = true
         let center = MPRemoteCommandCenter.shared()
-        center.playCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.play() } else { self?.resume() } }
+        center.playCommand.addTarget { _ in
+            MainActor.assumeIsolated { let s = MusicPlayerService.active; if let video = s?.videoRemote { video.play() } else { s?.resume() } }
             return .success
         }
-        center.pauseCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.pause() } else { self?.pause() } }
+        center.pauseCommand.addTarget { _ in
+            MainActor.assumeIsolated { let s = MusicPlayerService.active; if let video = s?.videoRemote { video.pause() } else { s?.pause() } }
             return .success
         }
-        center.togglePlayPauseCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.toggle() } else { self?.togglePlayPause() } }
+        center.togglePlayPauseCommand.addTarget { _ in
+            MainActor.assumeIsolated { let s = MusicPlayerService.active; if let video = s?.videoRemote { video.toggle() } else { s?.togglePlayPause() } }
             return .success
         }
-        center.nextTrackCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.skip(10) } else { self?.next() } }
+        center.nextTrackCommand.addTarget { _ in
+            MainActor.assumeIsolated { let s = MusicPlayerService.active; if let video = s?.videoRemote { video.skip(10) } else { s?.next() } }
             return .success
         }
-        center.previousTrackCommand.addTarget { [weak self] _ in
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.skip(-10) } else { self?.previous() } }
+        center.previousTrackCommand.addTarget { _ in
+            MainActor.assumeIsolated { let s = MusicPlayerService.active; if let video = s?.videoRemote { video.skip(-10) } else { s?.previous() } }
             return .success
         }
-        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+        center.changePlaybackPositionCommand.addTarget { event in
             guard let event = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
-            MainActor.assumeIsolated { if let video = self?.videoRemote { video.seek(event.positionTime) } else { self?.seek(to: event.positionTime) } }
+            MainActor.assumeIsolated {
+                let s = MusicPlayerService.active
+                if let video = s?.videoRemote { video.seek(event.positionTime) } else { s?.seek(to: event.positionTime) }
+            }
             return .success
         }
     }

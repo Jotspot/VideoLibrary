@@ -17,13 +17,17 @@ struct MusicView: View {
     @AppStorage("musicSection") private var section = Section.songs
     @State private var path = NavigationPath()
 
-    private var filteredTracks: [Song] {
-        let query = searchQuery.trimmingCharacters(in: .whitespaces).lowercased()
-        guard !query.isEmpty else { return store.tracks }
-        return store.tracks.filter {
-            $0.title.lowercased().contains(query) || $0.artist.lowercased().contains(query)
-                || $0.album.lowercased().contains(query) || $0.genre.lowercased().contains(query)
-        }
+    private var isSearching: Bool { !searchQuery.allSatisfy(\.isWhitespace) }
+
+    private var filteredTracks: [Song] { store.tracks.matching(search: searchQuery) }
+
+    /// While searching, a playlist shows when its name matches or it holds a
+    /// matching song (its page then lists just those songs).
+    private func showsPlaylist(named name: String, tracks: [Song]) -> Bool {
+        guard isSearching else { return true }
+        let words = searchQuery.split(whereSeparator: \.isWhitespace)
+        let nameMatches = words.allSatisfy { name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        return nameMatches || tracks.contains { $0.matches(search: searchQuery) }
     }
 
     var body: some View {
@@ -45,7 +49,7 @@ struct MusicView: View {
                     subtitle: [album.artist, album.year.map(String.init)].compactMap { $0 }.joined(separator: " · "),
                     artworkURL: store.artworkURL(for: album.artworkFile),
                     tracks: album.tracks,
-                    store: store, player: player
+                    store: store, player: player, searchQuery: searchQuery
                 )
             }
             .navigationDestination(for: MusicSource.self) { source in
@@ -53,7 +57,7 @@ struct MusicView: View {
                     title: source.name, subtitle: "Folder",
                     artworkURL: store.artworkURL(for: store.tracks(in: source).compactMap(\.artworkFile).first),
                     tracks: store.tracks(in: source),
-                    store: store, player: player
+                    store: store, player: player, searchQuery: searchQuery
                 )
             }
             .navigationDestination(for: FolderPlaylist.self) { folder in
@@ -61,7 +65,7 @@ struct MusicView: View {
                 MusicCollectionView(
                     title: folder.name, subtitle: "Folder",
                     artworkURL: store.artworkURL(for: tracks.compactMap(\.artworkFile).first),
-                    tracks: tracks, store: store, player: player
+                    tracks: tracks, store: store, player: player, searchQuery: searchQuery
                 )
             }
             .navigationDestination(for: MusicPlaylist.self) { playlist in
@@ -71,7 +75,7 @@ struct MusicView: View {
                     title: current.name, subtitle: "Playlist",
                     artworkURL: store.artworkURL(for: store.tracks(in: current).compactMap(\.artworkFile).first),
                     tracks: store.tracks(in: current),
-                    store: store, player: player, playlist: current
+                    store: store, player: player, playlist: current, searchQuery: searchQuery
                 )
             }
             .navigationDestination(for: SmartPlaylist.self) { smart in
@@ -79,7 +83,7 @@ struct MusicView: View {
                 MusicCollectionView(
                     title: smart.title, subtitle: "Playlist",
                     artworkURL: store.artworkURL(for: tracks.compactMap(\.artworkFile).first),
-                    tracks: tracks, store: store, player: player
+                    tracks: tracks, store: store, player: player, searchQuery: searchQuery
                 )
             }
             .navigationDestination(for: ArtistRoute.self) { route in
@@ -87,7 +91,7 @@ struct MusicView: View {
                 MusicCollectionView(
                     title: route.name, subtitle: "Artist",
                     artworkURL: store.artworkURL(for: tracks.compactMap(\.artworkFile).first),
-                    tracks: tracks, store: store, player: player
+                    tracks: tracks, store: store, player: player, searchQuery: searchQuery
                 )
             }
         }
@@ -145,6 +149,9 @@ struct MusicView: View {
         switch section {
         case .songs:
             SongTable(tracks: filteredTracks, store: store, player: player)
+                .overlay {
+                    if isSearching, filteredTracks.isEmpty { ContentUnavailableView.search(text: searchQuery) }
+                }
         case .albums:
             albumsGrid
         case .artists:
@@ -157,10 +164,7 @@ struct MusicView: View {
     // MARK: - Albums
 
     private var albumsGrid: some View {
-        let query = searchQuery.lowercased()
-        let albums = store.albums.filter {
-            query.isEmpty || $0.title.lowercased().contains(query) || $0.artist.lowercased().contains(query)
-        }
+        let albums = store.albums.filter { showsPlaylist(named: "\($0.title) \($0.artist)", tracks: $0.tracks) }
         return ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 200), spacing: 20)], spacing: 22) {
                 ForEach(albums) { album in
@@ -189,8 +193,7 @@ struct MusicView: View {
     // MARK: - Artists
 
     private var artistsList: some View {
-        let query = searchQuery.lowercased()
-        let artists = store.artists.filter { query.isEmpty || $0.name.lowercased().contains(query) }
+        let artists = store.artists.filter { showsPlaylist(named: $0.name, tracks: $0.tracks) }
         return List(artists, id: \.name) { artist in
             NavigationLink(value: ArtistRoute(name: artist.name)) {
                 HStack(spacing: 12) {
@@ -222,7 +225,7 @@ struct MusicView: View {
         List {
             SwiftUI.Section {
                 if madeForYouExpanded {
-                ForEach(SmartPlaylist.allCases) { smart in
+                ForEach(SmartPlaylist.allCases.filter { showsPlaylist(named: $0.title, tracks: $0.tracks(in: store)) }) { smart in
                     let tracks = smart.tracks(in: store)
                     NavigationLink(value: smart) {
                         playlistRow(name: smart.title, tracks: tracks, symbol: smart.symbol)
@@ -249,8 +252,9 @@ struct MusicView: View {
                 .help(madeForYouExpanded ? "Collapse" : "Expand")
             }
             SwiftUI.Section("Folder Playlists") {
-                ForEach(store.sources) { source in
+                ForEach(store.sources.filter { showsPlaylist(named: $0.name, tracks: store.tracks(in: $0)) }) { source in
                     let subfolders = store.subfolders(of: source)
+                        .filter { showsPlaylist(named: $0.name, tracks: store.tracks(in: $0)) }
                     NavigationLink(value: source) {
                         HStack {
                             playlistRow(name: source.name, tracks: store.tracks(in: source), symbol: "folder.fill")
@@ -279,7 +283,7 @@ struct MusicView: View {
                 }
             }
             SwiftUI.Section {
-                ForEach(store.playlists) { playlist in
+                ForEach(store.playlists.filter { showsPlaylist(named: $0.name, tracks: store.tracks(in: $0)) }) { playlist in
                     NavigationLink(value: playlist) {
                         playlistRow(name: playlist.name, tracks: store.tracks(in: playlist), symbol: "music.note.list")
                     }
@@ -417,6 +421,10 @@ struct MusicCollectionView: View {
     let store: MusicLibraryStore
     let player: MusicPlayerService
     var playlist: MusicPlaylist? = nil
+    /// The toolbar search: the page lists only the matching songs.
+    var searchQuery: String = ""
+
+    private var shown: [Song] { tracks.matching(search: searchQuery) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -430,18 +438,21 @@ struct MusicCollectionView: View {
                     Text("\(tracks.count) song\(tracks.count == 1 ? "" : "s") · \(totalTime(tracks))")
                         .foregroundStyle(.secondary)
                     HStack {
-                        Button("Play", systemImage: "play.fill") { player.play(tracks, shuffled: false) }
+                        Button("Play", systemImage: "play.fill") { player.play(shown, shuffled: false) }
                             .buttonStyle(.borderedProminent)
-                        Button("Shuffle", systemImage: "shuffle") { player.play(tracks, shuffled: true) }
+                        Button("Shuffle", systemImage: "shuffle") { player.play(shown, shuffled: true) }
                     }
-                    .disabled(tracks.isEmpty)
+                    .disabled(shown.isEmpty)
                     .padding(.top, 4)
                 }
                 Spacer()
             }
             .padding(24)
             Divider()
-            SongTable(tracks: tracks, store: store, player: player, playlist: playlist)
+            SongTable(tracks: shown, store: store, player: player, playlist: playlist)
+                .overlay {
+                    if shown.isEmpty, !tracks.isEmpty { ContentUnavailableView.search(text: searchQuery) }
+                }
         }
         // Pushed pages replace the split view's whole detail column
         // (including RootView's bar), so they carry their own.
