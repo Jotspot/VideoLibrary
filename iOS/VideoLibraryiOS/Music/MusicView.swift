@@ -181,7 +181,7 @@ struct MusicView: View {
     }
 
     private var folderList: some View {
-        ForEach(music.sources.filter { !isSearching || songs.contains(where: { $0.sourceID == source.id }) }) { source in
+        ForEach(music.sources.filter { source in !isSearching || songs.contains { $0.sourceID == source.id } }) { source in
             let tracks = songs.filter { $0.sourceID == source.id }
             NavigationLink {
                 SongListScreen(title: source.name, songs: tracks.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending })
