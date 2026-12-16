@@ -1,0 +1,10 @@
+/Release https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Release 302
+/Packages https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages 302
+/Packages.gz https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages.gz 302
+/Packages.bz2 https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages.bz2 302
+/Packages.xz https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages.xz 302
+/Packages.lzma https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages.lzma 302
+/Packages.zst https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/Packages.zst 302
+/depictions/* https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/depictions/:splat 302
+/debs/uk.mistr.videolibrary_* https://raw.githubusercontent.com/Jotspot/VideoLibrary/cydia/debs/uk.mistr.videolibrary_:splat 302
+/debs/uk.mistr.horizon_* https://raw.githubusercontent.com/Jotspot/horizon-ios/cydia/debs/uk.mistr.horizon_:splat 302
