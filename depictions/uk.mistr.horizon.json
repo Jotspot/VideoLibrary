@@ -1,0 +1,90 @@
+{
+  "minVersion": "0.1",
+  "class": "DepictionTabView",
+  "tintColor": "#3C8527",
+  "headerImage": "https://repo.mistr.uk/apps/horizon/screenshots/1-title-screen.webp",
+  "tabs": [
+    {
+      "tabname": "Details",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionScreenshotsView",
+          "itemCornerRadius": 18,
+          "itemSize": "{346, 160}",
+          "screenshots": [
+            {
+              "url": "https://repo.mistr.uk/apps/horizon/screenshots/1-title-screen.webp",
+              "accessibilityText": "Screenshot"
+            },
+            {
+              "url": "https://repo.mistr.uk/apps/horizon/screenshots/2-touch-controls-forest.webp",
+              "accessibilityText": "Screenshot"
+            },
+            {
+              "url": "https://repo.mistr.uk/apps/horizon/screenshots/3-village.webp",
+              "accessibilityText": "Screenshot"
+            },
+            {
+              "url": "https://repo.mistr.uk/apps/horizon/screenshots/4-chat-keyboard.webp",
+              "accessibilityText": "Screenshot"
+            },
+            {
+              "url": "https://repo.mistr.uk/apps/horizon/screenshots/5-microsoft-sign-in.webp",
+              "accessibilityText": "Screenshot"
+            }
+          ]
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "An unofficial iPhone port of Horizon, the Rust engine for Minecraft: Java Edition 26.3. Metal rendering, touch controls, Bluetooth controllers, keyboard chat and Microsoft sign-in, and it joins Java servers.\n\nIt's an early test build with rough edges. You bring your own game resources; none are included. Not affiliated with Mojang or Microsoft.\n\nThis package installs it as a system app, so it never expires.",
+          "useSpacing": true
+        },
+        {
+          "class": "DepictionSeparatorView"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Version",
+          "text": "0.1.0 (17)"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Needs",
+          "text": "iOS 16.0 or later"
+        },
+        {
+          "class": "DepictionTableTextView",
+          "title": "Developer",
+          "text": "Jotspot"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Website",
+          "action": "https://github.com/Jotspot/horizon-ios"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Source code",
+          "action": "https://github.com/Jotspot/horizon-ios"
+        }
+      ]
+    },
+    {
+      "tabname": "Changelog",
+      "class": "DepictionStackView",
+      "views": [
+        {
+          "class": "DepictionSubheaderView",
+          "title": "0.1.0",
+          "useBoldText": true
+        },
+        {
+          "class": "DepictionMarkdownView",
+          "markdown": "iOS test build 17.",
+          "useSpacing": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "apps": [
+    {
+      "package": "uk.mistr.videolibrary",
+      "slug": "videolibrary",
+      "name": "VideoLibrary",
+      "ipa": "/home/claude/dl/vl/VideoLibrary.ipa",
+      "layouts": ["rootless"],
+      "subtitle": "Save videos. Watch them anywhere.",
+      "description": "Download videos from YouTube, Nebula and 1,000+ other sites right on your iPhone, keep them in your library and watch them offline with word-timed captions, Picture in Picture and AirPlay.\n\nDownloads run on the phone (yt-dlp built in), in the background too. Syncs videos, watch progress and music with VideoLibrary on your Mac, nearby or over USB. Suggestions from your YouTube feed, Optimize Storage, Shortcuts and the share sheet.\n\nThis package installs it as a system app, so it never expires.",
+      "changes": "Packaged for jailbroken devices.",
+      "website": "https://video.mistr.uk",
+      "source": "https://github.com/Jotspot/VideoLibrary",
+      "tint": "#4A6CF7",
+      "screenshots": [
+        "/apps/videolibrary/screenshots/1-suggestions.jpg",
+        "/apps/videolibrary/screenshots/2-optimize-storage.jpg",
+        "/apps/videolibrary/screenshots/3-mac-sync.jpg",
+        "/apps/videolibrary/screenshots/4-downloads.jpg",
+        "/apps/videolibrary/screenshots/5-download-tools.jpg"
+      ]
+    },
+    {
+      "package": "uk.mistr.horizon",
+      "slug": "horizon",
+      "name": "Horizon",
+      "ipa": "/home/claude/dl/hz/Horizon.ipa",
+      "layouts": ["rootless", "rootful"],
+      "section": "Games",
+      "landscape": true,
+      "subtitle": "Minecraft: Java Edition 26.3, on iPhone. Early test build.",
+      "description": "An unofficial iPhone port of Horizon, the Rust engine for Minecraft: Java Edition 26.3. Metal rendering, touch controls, Bluetooth controllers, keyboard chat and Microsoft sign-in, and it joins Java servers.\n\nIt's an early test build with rough edges. You bring your own game resources; none are included. Not affiliated with Mojang or Microsoft.\n\nThis package installs it as a system app, so it never expires.",
+      "changes": "iOS test build 17.",
+      "website": "https://github.com/Jotspot/horizon-ios",
+      "source": "https://github.com/Jotspot/horizon-ios",
+      "tint": "#3C8527",
+      "screenshots": [
+        "/apps/horizon/screenshots/1-title-screen.webp",
+        "/apps/horizon/screenshots/2-touch-controls-forest.webp",
+        "/apps/horizon/screenshots/3-village.webp",
+        "/apps/horizon/screenshots/4-chat-keyboard.webp",
+        "/apps/horizon/screenshots/5-microsoft-sign-in.webp"
+      ]
+    }
+  ]
+}

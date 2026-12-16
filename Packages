@@ -1,0 +1,59 @@
+Package: uk.mistr.videolibrary
+Name: VideoLibrary
+Version: 26.12.2-21
+Architecture: iphoneos-arm64
+Description: Save videos. Watch them anywhere.
+Maintainer: Jotspot
+Author: Jotspot
+Section: Applications
+Depends: firmware (>= 26.0), ldid, uikittools
+Installed-Size: 50757
+Icon: https://repo.mistr.uk/apps/videolibrary/icon.png
+Depiction: https://repo.mistr.uk/depiction?p=uk.mistr.videolibrary
+SileoDepiction: https://repo.mistr.uk/depictions/uk.mistr.videolibrary.json
+Homepage: https://video.mistr.uk
+Filename: debs/uk.mistr.videolibrary_26.12.2-21_iphoneos-arm64.deb
+Size: 9649612
+MD5sum: f8bebb9aa762f1c9883c192884cbd775
+SHA1: 5d19618e8d32919a884b54591d40e3189a56d720
+SHA256: 7284e36a2ebc64f255ba6f33965d0d02ecbb82b7e77189ef1ff0b2f151b49b58
+
+Package: uk.mistr.horizon
+Name: Horizon
+Version: 0.1.0-17
+Architecture: iphoneos-arm64
+Description: Minecraft: Java Edition 26.3, on iPhone. Early test build.
+Maintainer: Jotspot
+Author: Jotspot
+Section: Games
+Depends: firmware (>= 16.0), ldid, uikittools
+Installed-Size: 51767
+Icon: https://repo.mistr.uk/apps/horizon/icon.png
+Depiction: https://repo.mistr.uk/depiction?p=uk.mistr.horizon
+SileoDepiction: https://repo.mistr.uk/depictions/uk.mistr.horizon.json
+Homepage: https://github.com/Jotspot/horizon-ios
+Filename: debs/uk.mistr.horizon_0.1.0-17_iphoneos-arm64.deb
+Size: 14865200
+MD5sum: dd63d634037c30383c5260e6457c65d3
+SHA1: d5d91f828e6c369eceae63ed2a2aab265a6ab6f0
+SHA256: 8cac8f92974bc68581752ef8da8dbc20bb716ff1b098f6f5fc226c2f07e681be
+
+Package: uk.mistr.horizon
+Name: Horizon
+Version: 0.1.0-17
+Architecture: iphoneos-arm
+Description: Minecraft: Java Edition 26.3, on iPhone. Early test build.
+Maintainer: Jotspot
+Author: Jotspot
+Section: Games
+Depends: firmware (>= 16.0), ldid, uikittools
+Installed-Size: 51767
+Icon: https://repo.mistr.uk/apps/horizon/icon.png
+Depiction: https://repo.mistr.uk/depiction?p=uk.mistr.horizon
+SileoDepiction: https://repo.mistr.uk/depictions/uk.mistr.horizon.json
+Homepage: https://github.com/Jotspot/horizon-ios
+Filename: debs/uk.mistr.horizon_0.1.0-17_iphoneos-arm.deb
+Size: 14868728
+MD5sum: 37508db91c132d642986190a4f3ab249
+SHA1: 8971e3264d72f0cb5fb691568b5bf24971d39bcc
+SHA256: af8976eaa91c020887a1af40f9e9666aa70b62a7d4add275d0fe0608ade1565a

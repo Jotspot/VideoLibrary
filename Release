@@ -1,0 +1,30 @@
+Origin: mistruk
+Label: mistruk repo
+Suite: stable
+Version: 1.0
+Codename: ios
+Date: Wed, 16 Dec 2026 13:05:11 GMT
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: The home to all my iOS and watchOS shenanigans.
+MD5Sum:
+ c417fda5e136fd816b9677eada13ab38     2235 Packages
+ 7ba4b0c95cca1cafcbd2471d09d1c2bf      783 Packages.gz
+ 77bbc6d0fed799e36fdab5ab60f87a0d      928 Packages.bz2
+ e787db60a4b57e458ced57bbff401d73      836 Packages.xz
+ efe6bbaef5e542c7a11f059bdf106cac      790 Packages.lzma
+ 45da6694b8c996f4fa6296fc29887aa0      769 Packages.zst
+SHA1:
+ f15beaa042d0beb86c0a51daf0f2fe0f3da7d960     2235 Packages
+ 9e715593ac65f5ab0166c3f4b949806db92f8cc2      783 Packages.gz
+ 522b35b2a3b3e4babb1810d2d0e4686886c848f3      928 Packages.bz2
+ ad736aa7f35a1569c01b5e42d88af5dc7e901369      836 Packages.xz
+ 8580c807d4a976cadc0e7b4d045453065fa38fd9      790 Packages.lzma
+ 58438cf2411376bc8b0733b4e6a3d9b7ab68e1ed      769 Packages.zst
+SHA256:
+ 853828c5ac78d11274d4ab75fb3be9109db56f58ab849c2a3907e676a365e917     2235 Packages
+ a6781333b6a45b9f56ec6d7ece9527be18030730e28510a39a1794802f965a4e      783 Packages.gz
+ 16a6083321ea90e9cde84974cc46f0b1d3f6f85797d85fe5f0f5aa1deac6ed9a      928 Packages.bz2
+ f68a24cb78da4014131a29d9c4ab7e8d9f90e6c86e29dd6419c68cc73122bf15      836 Packages.xz
+ ddcd22ba7c06e37af04b308cdf8bcc2e30fac56f716ae745db2a472104a26228      790 Packages.lzma
+ b7ef97bfe6d52476adc14c0421d6b584f31b9007212bdffbfc08f04f570869d8      769 Packages.zst

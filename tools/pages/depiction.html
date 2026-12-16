@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mistruk repo</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f4f1;--card:#fff;--line:#e4e0da;--text:#141210;--muted:#6b655e;--accent:#FF5A1F}
+@media (prefers-color-scheme:dark){:root{--bg:#0e0d0c;--card:#181614;--line:#2a2724;--text:#f3f1ee;--muted:#9c958c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+.shots{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px}.shots img{border-radius:14px;border:1px solid var(--line);flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-top:16px}.card p{margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row span:first-child{color:var(--muted)}a{color:var(--accent);text-decoration:none;font-weight:600}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:24px 0 0}
+.tag{display:inline-block;margin-top:18px;padding:3px 9px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;font-weight:700}
+</style></head><body><main id="m"><p>Loading…</p></main>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pkg = (new URLSearchParams(location.search).get("p") || "").replace(/[^a-z0-9.+-]/gi, "");
+fetch(`/depictions/${pkg}.json`).then(r => r.json()).then(d => {
+  document.documentElement.style.setProperty("--accent", d.tintColor || "#FF5A1F");
+  let html = "";
+  for (const tab of d.tabs) {
+    if (tab.tabname !== "Details") html += `<h2>${esc(tab.tabname)}</h2>`;
+    let rows = "";
+    const flush = () => { if (rows) { html += `<div class="card">${rows}</div>`; rows = ""; } };
+    for (const v of tab.views) {
+      if (v.class === "DepictionScreenshotsView") {
+        flush();
+        const [w, h] = v.itemSize.replace(/[{}]/g, "").split(",").map(Number);
+        html += `<div class="shots">${v.screenshots.map(s => `<img src="${esc(s.url)}" width="${w}" height="${h}" alt="" loading="lazy">`).join("")}</div>`;
+      } else if (v.class === "DepictionMarkdownView") {
+        flush();
+        html += `<div class="card">${v.markdown.split(/\n\n+/).map(p => `<p>${esc(p)}</p>`).join("")}</div>`;
+      } else if (v.class === "DepictionSubheaderView") {
+        flush(); html += `<p><b>${esc(v.title)}</b></p>`;
+      } else if (v.class === "DepictionTableTextView") {
+        rows += `<div class="row"><span>${esc(v.title)}</span><span>${esc(v.text)}</span></div>`;
+      } else if (v.class === "DepictionTableButtonView") {
+        rows += `<div class="row"><span>${esc(v.title)}</span><a href="${esc(v.action)}">${esc(v.action.replace(/^https?:\/\//, ""))}</a></div>`;
+      }
+    }
+    flush();
+  }
+  document.getElementById("m").innerHTML = html + `<span class="tag">mistruk repo</span>`;
+}).catch(() => { document.getElementById("m").innerHTML = "<p>Couldn't load this package's details.</p>"; });
+</script>
+</body></html>
